@@ -300,7 +300,7 @@ function renderApp() {
 
       <!-- Logout Footer Option -->
       <div class="sidebar-footer">
-        <a href="../login.html" class="nav-item logout-item" id="sidebar-logout-btn">
+        <a href="../index.html" class="nav-item logout-item" id="sidebar-logout-btn">
           <i class="fa-solid fa-arrow-right-from-bracket"></i>
           <span>Logout</span>
         </a>

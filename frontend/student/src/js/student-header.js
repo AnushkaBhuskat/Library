@@ -302,7 +302,7 @@ async function fetchAndPopulateStudentProfile() {
       sessionStorage.clear();
       document.cookie = 'access_token=; path=/; max-age=0';
       const inStudentFolder = window.location.pathname.includes('/student/');
-      window.location.href = inStudentFolder ? '../login.html?deactivated=1' : 'login.html?deactivated=1';
+      window.location.href = inStudentFolder ? '../index.html?deactivated=1' : 'index.html?deactivated=1';
       return;
     }
     if (res.ok) {

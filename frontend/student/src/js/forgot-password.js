@@ -184,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showMessage('Password updated successfully! Redirecting to login...', false);
 
       setTimeout(() => {
-        window.location.href = '../login.html';
+        window.location.href = '../index.html';
       }, 1500);
 
     } catch (err) {

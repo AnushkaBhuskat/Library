@@ -36,5 +36,5 @@ function performAdminLogout() {
   localStorage.removeItem('student_info');
   document.cookie = "access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
   document.cookie = "cetguru_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
-  window.location.href = '../login.html';
+  window.location.href = '../index.html';
 }

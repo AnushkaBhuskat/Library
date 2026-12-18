@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const logoutLink = sidebar.querySelector('#logout-btn, .logout-btn, .logout-item, [href*="logout"]');
   if (logoutLink && !logoutLink.dataset.logoutBound) {
     logoutLink.dataset.logoutBound = 'true';
-    logoutLink.setAttribute('href', '../login.html');
+    logoutLink.setAttribute('href', '../index.html');
     logoutLink.addEventListener('click', (event) => {
       event.preventDefault();
       if (!confirm('Are you sure you want to log out of the Admin Panel?')) return;
@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       localStorage.removeItem('student_info');
       document.cookie = 'access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;';
       document.cookie = 'cetguru_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;';
-      window.location.href = '../login.html';
+      window.location.href = '../index.html';
     });
   }
 
