@@ -25,13 +25,20 @@ class TriggerCallSchema(BaseModel):
 
 
 @router.post("/trigger-call")
-def trigger_call(payload: TriggerCallSchema):
+def trigger_call(payload: TriggerCallSchema, request: Request):
     """
     Triggers an outbound Voice Call (Live via Vobiz or Simulation dry-run).
     Dynamically speaks the student's name, book/seat details, and accumulated fine.
     """
     if not payload.phone_number or not payload.phone_number.strip():
         raise HTTPException(status_code=400, detail="Phone number is required.")
+
+    forwarded_proto = request.headers.get("x-forwarded-proto")
+    forwarded_host = request.headers.get("x-forwarded-host") or request.headers.get("host")
+    if forwarded_proto and forwarded_host:
+        request_base_url = f"{forwarded_proto}://{forwarded_host}"
+    else:
+        request_base_url = str(request.base_url).rstrip("/")
 
     result = trigger_vobiz_outbound_call(
         phone_number=payload.phone_number,
@@ -43,7 +50,8 @@ def trigger_call(payload: TriggerCallSchema):
         seat_code=payload.seat_code,
         floor_name=payload.floor_name,
         slot_time=payload.slot_time,
-        mode=payload.mode or "live"
+        mode=payload.mode or "live",
+        request_base_url=request_base_url,
     )
     return result
 

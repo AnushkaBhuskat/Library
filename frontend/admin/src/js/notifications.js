@@ -491,18 +491,20 @@ async function triggerDemoVoiceCall(event) {
           "✅ Result: " + (data.message || "Simulation logged successfully.")
         );
       } else {
-        if (data.success || data.status === "initiated") {
+        if (data.mode === "live" && (data.status === "initiated" || data.success === true)) {
           showToast(`Live Call placed! Phone ${phone} will ring shortly.`, "success");
           alert(
             "📞 [REAL VOBIZ VOICE CALL PLACED]\n\n" +
-            "Destination: " + phone + "\n" +
+            "Destination: " + (data.phone || phone) + "\n" +
             "Student: " + studentName + "\n" +
             "Vobiz Request ID: " + (data.call_uuid || "Active") + "\n\n" +
             "Your phone should ring within 5 to 10 seconds. When answered, the Indian English AI Voice will speak:\n\n" +
             "\"" + scriptText + "\""
           );
         } else {
-          showToast(data.message || data.error || "Failed to trigger live call.", "danger");
+          const errMsg = data.error || data.message || "Failed to trigger live call.";
+          showToast(errMsg, "danger");
+          alert("❌ Live Voice Call Failed\n\n" + errMsg);
         }
       }
     } else {
