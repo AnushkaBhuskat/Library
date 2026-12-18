@@ -49,7 +49,7 @@ function initUpdateStudent() {
 
   let initialStudentData = null;
 
-  const apiBase = window.location.port === '8000' ? '' : 'http://127.0.0.1:8000';
+  const apiBase = window.location.port === '8000' ? '' : 'https://library-backend-r5se.onrender.com';
 
   // Fetch student details; class and academic year are typed values rather than dropdown selections.
   async function loadInitialData() {

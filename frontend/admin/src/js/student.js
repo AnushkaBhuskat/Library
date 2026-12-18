@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function getApiBase() {
         if (window.API_BASE_URL) return window.API_BASE_URL;
         if (window.location.port === '8000') return '';
-        return 'http://127.0.0.1:8000';
+        return 'https://library-backend-r5se.onrender.com';
     }
 
     // 1. Fetch students attendance data from backend API

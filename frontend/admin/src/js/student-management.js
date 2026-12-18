@@ -43,7 +43,7 @@ function initStudentManagement() {
   const graduatedCountPill = document.getElementById('graduated-count-pill');
   const runGraduationBtn = document.getElementById('run-graduation-btn');
 
-  const apiBase = window.location.port === '8000' ? '' : 'http://127.0.0.1:8000';
+  const apiBase = window.location.port === '8000' ? '' : 'https://library-backend-r5se.onrender.com';
 
   // Fetch initial student list from Backend
   async function fetchStudents() {

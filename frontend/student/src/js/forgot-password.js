@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let activeEmail = '';
   let verifiedResetToken = '';
 
-  const apiBase = typeof getApiBase === 'function' ? getApiBase() : 'http://127.0.0.1:8000';
+  const apiBase = typeof getApiBase === 'function' ? getApiBase() : 'https://library-backend-r5se.onrender.com';
 
   function showMessage(msg, isError = true) {
     if (!feedbackMsg) return;

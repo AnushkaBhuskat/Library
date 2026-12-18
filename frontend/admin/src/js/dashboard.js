@@ -8,7 +8,7 @@
 
 const API_BASE = (window.location.port === "8000" || window.location.protocol === "file:")
   ? "/api"
-  : (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://127.0.0.1:8000/api" : "/api");
+  : (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "https://library-backend-r5se.onrender.com/api" : "/api");
 
 document.addEventListener("DOMContentLoaded", () => {
   initSidebarToggle();

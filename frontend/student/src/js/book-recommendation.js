@@ -58,7 +58,7 @@ if (typeof window !== 'undefined') {
 // =========================================================================
 // 1. DATA: RECOMMENDED BOOKS & CATALOG
 // =========================================================================
-const apiBase = window.location.port === '8000' ? '' : 'http://127.0.0.1:8000';
+const apiBase = window.location.port === '8000' ? '' : 'https://library-backend-r5se.onrender.com';
 export let recommendedBooks = [];
 let borrowingHistoryData = [];
 let recommendationProfile = {

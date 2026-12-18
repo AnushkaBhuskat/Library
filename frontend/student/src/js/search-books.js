@@ -29,7 +29,7 @@ function getApiBaseCandidates() {
   if (window.location.port === '8000') {
     candidates.push('');
   }
-  candidates.push('http://127.0.0.1:8000');
+  candidates.push('https://library-backend-r5se.onrender.com');
   candidates.push('http://localhost:8000');
   candidates.push(window.location.origin);
   

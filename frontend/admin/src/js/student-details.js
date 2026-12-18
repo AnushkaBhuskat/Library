@@ -53,7 +53,7 @@ function initStudentSearchAndDetails() {
   const statusStateBox = document.getElementById('status-state-box');
   const statusMessage = document.getElementById('status-message');
 
-  const apiBase = window.location.port === '8000' ? '' : 'http://127.0.0.1:8000';
+  const apiBase = window.location.port === '8000' ? '' : 'https://library-backend-r5se.onrender.com';
 
   let currentLoadedStudentId = null;
   let currentMatches = [];

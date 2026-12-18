@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnLogin.disabled = true;
     btnLogin.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Logging in...';
 
-    const apiBase = typeof getApiBase === 'function' ? getApiBase() : 'http://127.0.0.1:8000';
+    const apiBase = typeof getApiBase === 'function' ? getApiBase() : 'https://library-backend-r5se.onrender.com';
 
     try {
       const res = await fetch(`${apiBase}/api/auth/login`, {
