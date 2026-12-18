@@ -929,3 +929,30 @@ body {
 @media (max-width: 1200px) {
   .results-split-layout { grid-template-columns: 1fr; }
 }
+
+@media (max-width: 768px) {
+  .content-container {
+    padding: 16px 14px;
+  }
+
+  .filter-card {
+    padding: 16px;
+  }
+
+  .filter-row-top,
+  .filter-row-bottom {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn-search {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .main-book-top,
+  .other-book-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

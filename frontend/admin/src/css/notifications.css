@@ -994,3 +994,29 @@ body {
   .page-grid { grid-template-columns: 1fr; }
   .audience-grid { grid-template-columns: 1fr; }
 }
+
+@media (max-width: 768px) {
+  body,
+  .app-container {
+    height: auto;
+    width: 100%;
+    overflow: visible;
+    flex-direction: column;
+  }
+
+  .content-body {
+    padding: 16px 14px;
+  }
+
+  .page-title-bar,
+  .top-action-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .notif-item-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

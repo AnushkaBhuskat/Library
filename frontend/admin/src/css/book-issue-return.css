@@ -823,3 +823,92 @@ table.data-table tr:hover td {
 ::-webkit-scrollbar-thumb:hover {
   background: #bcc1d8;
 }
+
+/* =======================================================
+   RESPONSIVE BREAKPOINTS (Tablet, Laptop & Mobile)
+======================================================= */
+@media (max-width: 1024px) {
+  .content-area {
+    padding: 20px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .filters-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 768px) {
+  body,
+  #app {
+    height: auto;
+    width: 100%;
+    overflow: visible;
+    flex-direction: column;
+  }
+
+  .main-wrapper {
+    height: auto;
+  }
+
+  .content-area {
+    padding: 16px 14px;
+    overflow-y: visible;
+  }
+
+  .tabs-action-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tabs-list {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .tab-btn {
+    flex: 1 0 auto;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .filters-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .input-control,
+  .date-input {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+
+  .content-card {
+    padding: 16px;
+  }
+
+  .selected-item-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .toast-notice {
+    left: 12px;
+    right: 12px;
+    bottom: 84px;
+  }
+}
+
+@media (max-width: 520px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}

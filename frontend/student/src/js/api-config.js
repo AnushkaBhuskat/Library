@@ -70,6 +70,9 @@
   const BYPASS_PATTERNS = [
     '/api/auth/login',
     '/api/auth/logout',
+    '/api/auth/me',
+    '/api/student/notifications',
+    '/api/student/reports',
     '/api/admin/attendance/barcode-scan',
     '/api/admin/notifications/mark-all-read',
     '/api/student/notifications/mark-all-read'

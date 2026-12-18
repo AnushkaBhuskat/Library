@@ -257,6 +257,8 @@ body {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 22px;
+  width: 100%;
+  min-width: 0;
 }
 
 .floor-card {
@@ -268,6 +270,8 @@ body {
   flex-direction: column;
   gap: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  min-width: 0;
+  width: 100%;
 }
 
 .floor-header {
@@ -1024,6 +1028,84 @@ body {
   }
   .center-corridor {
     display: none;
+  }
+  .ff-departments-grid,
+  .gf-departments-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow-x: visible;
+  }
+}
+
+@media (max-width: 768px) {
+  .floor-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .floor-status-counts {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .view-tabs {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .view-tab-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 14px;
+  }
+
+  .history-section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .ff-departments-grid,
+  .gf-departments-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    overflow-x: visible;
+  }
+
+  .dept-card {
+    min-width: 0;
+  }
+
+  .dept-title {
+    height: auto;
+    min-height: 30px;
+    font-size: 0.7rem;
+  }
+
+  .side-wing,
+  .section-box-card {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .entrance-badge {
+    padding: 10px 20px;
+    font-size: 0.8rem;
+  }
+
+  .legend-group {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 540px) {
+  .ff-departments-grid,
+  .gf-departments-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 }
 

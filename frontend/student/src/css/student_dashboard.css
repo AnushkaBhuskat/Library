@@ -1010,6 +1010,8 @@ body {
   font-size: 15px;
   flex-shrink: 0;
   margin-top: 2px;
+}
+
 .notice-text h4 {
   font-size: 13px;
   font-weight: 700;
@@ -1054,10 +1056,9 @@ body {
 @media (max-width: 600px) {
   .modules-grid { grid-template-columns: 1fr; }
   .metrics-row { grid-template-columns: 1fr; }
-  .welcome-hero { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .welcome-hero { flex-direction: column; align-items: flex-start; gap: 16px; padding: 20px 18px; }
   .welcome-actions { width: 100%; }
   .btn-hero { width: 100%; justify-content: center; }
   .spotlight-grid { grid-template-columns: 1fr; }
   .rec-books-grid { grid-template-columns: 1fr; }
-}
 }

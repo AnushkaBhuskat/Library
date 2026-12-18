@@ -263,46 +263,65 @@ function renderApp() {
 
         <!-- Admin Navigation Options -->
         <nav class="nav-menu">
-          <a href="dashboard.html" class="nav-item">
-            <i class="fa-solid fa-border-all"></i>
-            <span>Dashboard</span>
+          <a href="dashboard.html" class="nav-item" data-page="dashboard">
+            <i class="fa-solid fa-house nav-icon"></i>
+            <span class="nav-text desktop-name">Dashboard</span>
+            <span class="nav-text mobile-name">HOME</span>
           </a>
-          <a href="search-books.html" class="nav-item">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <span>Book Search</span>
+          <a href="search-books.html" class="nav-item" data-page="book-search">
+            <i class="fa-solid fa-magnifying-glass nav-icon"></i>
+            <span class="nav-text desktop-name">Book Search</span>
+            <span class="nav-text mobile-name">SEARCH</span>
           </a>
-          <a href="student-management.html" class="nav-item">
-            <i class="fa-solid fa-users"></i>
-            <span>Student Management</span>
+          <a href="student-management.html" class="nav-item" data-page="student-management">
+            <i class="fa-solid fa-user-group nav-icon"></i>
+            <span class="nav-text desktop-name">Student Management</span>
+            <span class="nav-text mobile-name">STUDENTS</span>
           </a>
-          <a href="book-management.html" class="nav-item">
-            <i class="fa-solid fa-book-open"></i>
-            <span>Book Management</span>
+          <a href="student-details.html" class="nav-item" data-page="student-details">
+            <i class="fa-solid fa-user-check nav-icon"></i>
+            <span class="nav-text desktop-name">Student Search</span>
+            <span class="nav-text mobile-name">FIND</span>
           </a>
-          <a href="book-issue-return.html" class="nav-item active">
-            <i class="fa-solid fa-arrow-right-arrow-left"></i>
-            <span>Book Issue Return</span>
+          <a href="book-management.html" class="nav-item" data-page="book-management">
+            <i class="fa-solid fa-book-open nav-icon"></i>
+            <span class="nav-text desktop-name">Book Management</span>
+            <span class="nav-text mobile-name">BOOKS</span>
           </a>
-          <a href="attendence_overview.html" class="nav-item">
-            <i class="fa-solid fa-calendar-days"></i>
-            <span>Attendance</span>
+          <a href="book-issue-return.html" class="nav-item active" data-page="book-issue-return">
+            <i class="fa-solid fa-arrow-right-arrow-left nav-icon"></i>
+            <span class="nav-text desktop-name">Book Issue / Return</span>
+            <span class="nav-text mobile-name">ISSUE</span>
           </a>
-          <a href="seat-reservation.html" class="nav-item">
-            <i class="fa-solid fa-chair"></i>
-            <span>Seat Reservation</span>
+          <a href="attendence_overview.html" class="nav-item" data-page="attendence_overview">
+            <i class="fa-regular fa-calendar-days nav-icon"></i>
+            <span class="nav-text desktop-name">Attendance</span>
+            <span class="nav-text mobile-name">ATTEND</span>
           </a>
-          <a href="reports.html" class="nav-item">
-            <i class="fa-solid fa-chart-column"></i>
-            <span>Report</span>
+          <a href="barcode-scanner.html" class="nav-item" data-page="barcode-scanner">
+            <i class="fa-solid fa-barcode nav-icon"></i>
+            <span class="nav-text desktop-name">Barcode Scanner</span>
+            <span class="nav-text mobile-name">SCANNER</span>
+          </a>
+          <a href="seat-reservation.html" class="nav-item" data-page="seat-reservation">
+            <i class="fa-solid fa-chair nav-icon"></i>
+            <span class="nav-text desktop-name">Seat Reservation</span>
+            <span class="nav-text mobile-name">SEATS</span>
+          </a>
+          <a href="reports.html" class="nav-item" data-page="reports">
+            <i class="fa-solid fa-chart-simple nav-icon"></i>
+            <span class="nav-text desktop-name">Report</span>
+            <span class="nav-text mobile-name">REPORT</span>
           </a>
         </nav>
       </div>
 
       <!-- Logout Footer Option -->
       <div class="sidebar-footer">
-        <a href="../index.html" class="nav-item logout-item" id="sidebar-logout-btn">
-          <i class="fa-solid fa-arrow-right-from-bracket"></i>
-          <span>Logout</span>
+        <div class="divider"></div>
+        <a href="../index.html" class="nav-item logout-btn" id="sidebar-logout-btn">
+          <i class="fa-solid fa-arrow-right-from-bracket nav-icon"></i>
+          <span class="nav-text desktop-name">Logout</span>
         </a>
       </div>
     </aside>
@@ -1291,6 +1310,10 @@ function attachEventListeners() {
       renderApp();
     });
   });
+
+  if (window.initAdminHeader) {
+    window.initAdminHeader();
+  }
 
   // Topbar back button
   const topbarBack = document.getElementById('topbar-back-btn');

@@ -13,6 +13,10 @@
   const BYPASS_PATTERNS = [
     '/api/auth/login',
     '/api/auth/logout',
+    '/api/auth/me',
+    '/api/student/notifications',
+    '/api/student/seat-dashboard',
+    '/api/student/reports',
     '/api/admin/attendance/barcode-scan',
     '/api/admin/notifications/mark-all-read',
     '/api/student/notifications/mark-all-read'
@@ -147,40 +151,146 @@
   }
 })(typeof window !== 'undefined' ? window : this);
 
-document.addEventListener('DOMContentLoaded', () => {
+function initStudentHeader() {
+  if (document.querySelector('.sidebar, #sidebar-placeholder')) {
+    document.body.classList.add('student-portal-shell');
+  }
+
   const header = document.querySelector('header');
   if (header) {
+    header.classList.add('unified-topbar');
+
     // 1. Remove topbar logout button from header (logout remains in sidebar)
     const logoutBtns = header.querySelectorAll('.mobile-logout-btn, #mobile-logout-btn, [title="Logout"]');
     logoutBtns.forEach(btn => btn.remove());
 
-    // 2. Ensure container header-right / topbar-right exists
-    let actions = header.querySelector('.header-right, .topbar-right, .header-actions');
+    // 2. Ensure container .student-header-actions exists
+    let actions = header.querySelector('.student-header-actions');
     if (!actions) {
-      actions = document.createElement('div');
-      actions.className = 'header-right';
-      header.appendChild(actions);
+      actions = header.querySelector('.header-right, .topbar-right, .header-actions');
+      if (!actions) {
+        // Handle notifications.html inline flex wrapper holding bell + profile
+        const bellProbe = header.querySelector('[title="Notifications"], .notification-btn, .notif-btn');
+        if (bellProbe && bellProbe.parentElement && bellProbe.parentElement !== header) {
+          actions = bellProbe.parentElement;
+        }
+      }
+      if (actions) {
+        actions.classList.add('student-header-actions');
+      } else {
+        actions = document.createElement('div');
+        actions.className = 'student-header-actions';
+        header.appendChild(actions);
+      }
     }
+    header.appendChild(actions);
 
-    // 3. Find notification control and profile control
-    const notificationControl = header.querySelector(
-      '.notification-btn, .notification-wrapper, .notification-box, .bell-btn, .notif-btn, .icon-btn, [title="Notifications"], [onclick*="notifications.html"]'
+    // 3. Find or normalize notification control and profile control
+    let notificationControl = header.querySelector(
+      '.student-header-notification, .notification-btn, .notification-wrapper, .notification-box, .bell-btn, .notif-btn, .icon-btn, [title="Notifications"], [onclick*="notifications.html"]'
     );
-    const profileControl = header.querySelector(
-      '.user-profile, .student-profile, [onclick*="profile.html"], .user-profile-chip'
+    let profileControl = header.querySelector(
+      '.student-header-profile, .user-profile, .student-profile, .user-profile-chip, [onclick*="profile.html"], [href*="profile.html"]'
     );
 
-    // 4. Force order: NOTIFICATION FIRST (left of profile), PROFILE SECOND (right)
-    if (notificationControl && actions) {
+    if (notificationControl && notificationControl.closest('header') === header) {
       actions.appendChild(notificationControl);
+      notificationControl.classList.add('student-header-notification');
+      notificationControl.setAttribute('title', 'Notifications');
+      normalizeStudentNotification(notificationControl);
+      if (!notificationControl.dataset.notifBound) {
+        notificationControl.dataset.notifBound = 'true';
+        notificationControl.addEventListener('click', (e) => {
+          if (notificationControl.tagName !== 'A') {
+            e.preventDefault();
+            window.location.href = 'notifications.html';
+          }
+        });
+      }
+    } else {
+      notificationControl = document.createElement('a');
+      notificationControl.href = 'notifications.html';
+      notificationControl.className = 'student-header-notification';
+      notificationControl.title = 'Notifications';
+      notificationControl.innerHTML = `
+        <i class="fa-regular fa-bell" aria-hidden="true"></i>
+        <span class="student-header-badge" style="display: none;"></span>`;
+      actions.prepend(notificationControl);
     }
-    if (profileControl && actions) {
+
+    if (profileControl && profileControl.closest('header') === header) {
+      actions.appendChild(profileControl);
+      profileControl.classList.add('student-header-profile');
+      profileControl.setAttribute('title', 'View Profile');
+      normalizeStudentProfile(profileControl);
+      if (profileControl.tagName !== 'A' && !profileControl.getAttribute('onclick')) {
+        profileControl.addEventListener('click', () => {
+          window.location.href = 'profile.html';
+        });
+      }
+    } else {
+      profileControl = document.createElement('a');
+      profileControl.href = 'profile.html';
+      profileControl.className = 'student-header-profile';
+      profileControl.title = 'View Profile';
+      profileControl.innerHTML = `
+        <span class="student-profile-avatar"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
+        <span class="student-profile-name" id="student-name">Student</span>
+        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>`;
       actions.appendChild(profileControl);
     }
   }
 
   fetchAndPopulateStudentProfile();
-});
+}
+
+function normalizeStudentNotification(notificationEl) {
+  const existingBadge = notificationEl.querySelector('.student-header-badge, .notification-badge, .badge, .notif-badge, #notifBadge, #notif-badge, #student-notif-count')
+    || notificationEl.querySelector('span');
+  if (existingBadge) {
+    existingBadge.classList.add('student-header-badge');
+    existingBadge.removeAttribute('style');
+    const num = parseInt(existingBadge.textContent.trim(), 10);
+    if (!num || num <= 0) {
+      existingBadge.textContent = '';
+      existingBadge.style.display = 'none';
+    }
+  }
+  notificationEl.innerHTML = `
+    <i class="fa-regular fa-bell" aria-hidden="true"></i>
+    ${existingBadge ? existingBadge.outerHTML : '<span class="student-header-badge" style="display: none;"></span>'}`;
+}
+
+function normalizeStudentProfile(profileEl) {
+  const existingImg = profileEl.querySelector('#student-avatar, img');
+  const existingAvatar = profileEl.querySelector('.student-profile-avatar, .user-avatar-circle, .chip-avatar, #avatar-fallback, #avatarBox');
+  if (existingImg && existingImg.tagName === 'IMG') {
+    existingImg.style.display = 'none';
+  }
+  if (existingAvatar) {
+    existingAvatar.className = 'student-profile-avatar';
+    existingAvatar.innerHTML = '<i class="fa-solid fa-user" aria-hidden="true"></i>';
+  } else {
+    profileEl.insertAdjacentHTML('afterbegin', '<span class="student-profile-avatar"><i class="fa-solid fa-user" aria-hidden="true"></i></span>');
+  }
+
+  const nameEl = profileEl.querySelector('#headerStudentName, #student-name, .user-name, .chip-name, .student-profile-name');
+  if (nameEl) {
+    nameEl.classList.add('student-profile-name');
+    nameEl.removeAttribute('style');
+  }
+
+  // Ensure chevron-down icon matches admin screenshot
+  const oldRightChevron = profileEl.querySelector('.fa-chevron-right');
+  if (oldRightChevron) oldRightChevron.remove();
+
+  const existingChevron = profileEl.querySelector('.fa-chevron-down, .profile-chevron');
+  if (!existingChevron) {
+    profileEl.insertAdjacentHTML('beforeend', '<i class="fa-solid fa-chevron-down" aria-hidden="true"></i>');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', initStudentHeader);
 
 function populateStudentHeaderInfo(userData = null) {
   try {
@@ -198,10 +308,6 @@ function populateStudentHeaderInfo(userData = null) {
 
     const nameStr = (user && (user.name || user.full_name || user.student_name)) ? (user.name || user.full_name || user.student_name) : 'Student';
     const roleStr = (user && (user.class_name || user.class || user.role || user.department)) ? (user.class_name || user.class || user.role || user.department) : 'B.Tech Student';
-    const avatarUrl = user ? (user.avatar_url || user.avatarUrl || null) : null;
-
-    const parts = nameStr.trim().split(/\s+/);
-    const initials = parts.length > 1 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : nameStr.slice(0, 2).toUpperCase();
 
     // 1. Name selectors across student pages
     const nameSelectors = [
@@ -220,7 +326,7 @@ function populateStudentHeaderInfo(userData = null) {
       el.textContent = nameStr;
     });
 
-    // 2. Role selectors
+    // 2. Role selectors (for body hero / profile pages; topbar hides role via CSS)
     const roleSelectors = [
       '#headerStudentRole',
       '#student-role',
@@ -232,46 +338,10 @@ function populateStudentHeaderInfo(userData = null) {
       el.textContent = roleStr;
     });
 
-    // 3. Avatar initials
-    const avatarSelectors = [
-      '#avatar-fallback',
-      '#avatarBox',
-      '.chip-avatar',
-      '.user-avatar-circle',
-      '.student-profile-avatar',
-      '.avatar-placeholder',
-      '.avatar'
-    ];
-    document.querySelectorAll(avatarSelectors.join(',')).forEach(el => {
-      el.textContent = initials;
-      if (!avatarUrl) {
-        el.style.background = '#3b82f6';
-        el.style.color = '#ffffff';
-        el.style.borderRadius = '50%';
-        el.style.display = 'inline-flex';
-        el.style.alignItems = 'center';
-        el.style.justifyContent = 'center';
-        el.style.fontWeight = '600';
-        el.style.fontSize = '13px';
-        el.style.width = '36px';
-        el.style.height = '36px';
-        el.style.minWidth = '36px';
-        el.style.minHeight = '36px';
-      }
-    });
-
-    // 4. Avatar image element
-    const imgEls = document.querySelectorAll('#student-avatar, .avatar-img, .user-avatar, .avatar-lg');
-    imgEls.forEach(img => {
-      if (avatarUrl) {
-        img.src = avatarUrl;
-        img.style.display = 'block';
-        const fallback = img.previousElementSibling || img.nextElementSibling;
-        if (fallback && (fallback.id === 'avatar-fallback' || fallback.classList.contains('avatar-placeholder'))) {
-          fallback.style.display = 'none';
-        }
-      } else {
-        img.style.display = 'none';
+    // Keep topbar avatar consistent with the screenshot (blue circle + user icon)
+    document.querySelectorAll('header .student-profile-avatar').forEach(el => {
+      if (!el.querySelector('i')) {
+        el.innerHTML = '<i class="fa-solid fa-user" aria-hidden="true"></i>';
       }
     });
 
@@ -290,38 +360,70 @@ async function fetchAndPopulateStudentProfile() {
   try {
     const apiBase = window.location.port === '8000' ? '' : 'https://library-backend-r5se.onrender.com';
     const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
-    if (!token) return;
+    let currentUser = null;
 
-    const res = await fetch(`${apiBase}/api/auth/me`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    if (res.status === 403) {
-      localStorage.removeItem('access_token');
-      localStorage.removeItem('user_info');
-      localStorage.removeItem('student_info');
-      sessionStorage.clear();
-      document.cookie = 'access_token=; path=/; max-age=0';
-      const inStudentFolder = window.location.pathname.includes('/student/');
-      window.location.href = inStudentFolder ? '../index.html?deactivated=1' : 'index.html?deactivated=1';
-      return;
-    }
-    if (res.ok) {
-      const data = await res.json();
-      if (data && (data.user || data.name)) {
-        const u = data.user || data;
-        localStorage.setItem('user_info', JSON.stringify(u));
-        localStorage.setItem('student_info', JSON.stringify(u));
-        populateStudentHeaderInfo(u);
+    if (token) {
+      const res = await fetch(`${apiBase}/api/auth/me`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Cache-Control': 'no-cache'
+        }
+      });
+      if (res.status === 403) {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('user_info');
+        localStorage.removeItem('student_info');
+        sessionStorage.clear();
+        document.cookie = 'access_token=; path=/; max-age=0';
+        const inStudentFolder = window.location.pathname.includes('/student/');
+        window.location.href = inStudentFolder ? '../index.html?deactivated=1' : 'index.html?deactivated=1';
+        return;
+      }
+      if (res.ok) {
+        const data = await res.json();
+        if (data && (data.user || data.name)) {
+          currentUser = data.user || data;
+        }
       }
     }
 
-    // Dynamic Student Notification Badge
+    if (!currentUser) {
+      // Fallback to seat-dashboard DB profile if user_info wasn't set via token
+      const rawUser = localStorage.getItem('user_info') || sessionStorage.getItem('user_info');
+      let stored = null;
+      try { stored = rawUser ? JSON.parse(rawUser) : null; } catch (_) {}
+      const hdrs = { 'Cache-Control': 'no-cache' };
+      if (stored && stored.id) hdrs['X-User-Id'] = String(stored.id);
+      if (stored && stored.email) hdrs['X-User-Email'] = String(stored.email);
+
+      const dashRes = await fetch(`${apiBase}/api/student/seat-dashboard`, { headers: hdrs });
+      if (dashRes.ok) {
+        const dashData = await dashRes.json();
+        if (dashData && dashData.user && dashData.user.name) {
+          currentUser = dashData.user;
+        }
+      }
+    }
+
+    if (currentUser) {
+      localStorage.setItem('user_info', JSON.stringify(currentUser));
+      localStorage.setItem('student_info', JSON.stringify(currentUser));
+      populateStudentHeaderInfo(currentUser);
+    }
+
+    // Dynamic Student Notification Badge from Database API
     try {
-      const notifRes = await fetch(`${apiBase}/api/student/notifications`);
+      const notifHeaders = { 'Cache-Control': 'no-cache' };
+      if (token) notifHeaders['Authorization'] = `Bearer ${token}`;
+      if (currentUser && currentUser.id) notifHeaders['X-User-Id'] = String(currentUser.id);
+      const userQuery = currentUser && currentUser.id ? `?user_id=${encodeURIComponent(currentUser.id)}` : '';
+      const notifRes = await fetch(`${apiBase}/api/student/notifications${userQuery}`, {
+        headers: notifHeaders
+      });
       if (notifRes.ok) {
         const notifData = await notifRes.json();
         const cnt = notifData.unreadCount !== undefined ? notifData.unreadCount : 0;
-        document.querySelectorAll('.notification-badge, header [style*="EF4444"]').forEach(badge => {
+        document.querySelectorAll('.student-header-badge, .notification-badge, .notif-badge').forEach(badge => {
           if (cnt > 0) {
             badge.textContent = cnt > 99 ? '99+' : cnt;
             badge.style.display = 'inline-flex';

@@ -13,6 +13,9 @@
   const BYPASS_PATTERNS = [
     '/api/auth/login',
     '/api/auth/logout',
+    '/api/auth/me',
+    '/api/admin/profile',
+    '/api/admin/notifications/unread-count',
     '/api/admin/attendance/barcode-scan',
     '/api/admin/notifications/mark-all-read',
     '/api/student/notifications/mark-all-read',
@@ -149,22 +152,45 @@
   }
 })(typeof window !== 'undefined' ? window : this);
 
-document.addEventListener('DOMContentLoaded', () => {
+function initAdminHeader() {
+  if (document.querySelector('.sidebar, #sidebar-placeholder')) {
+    document.body.classList.add('portal-with-sidebar');
+  }
+
   const header = document.querySelector('header');
   if (!header) return;
 
-  let actions = header.querySelector('.header-right, .topbar-right, .header-actions');
-  if (!actions) {
-    actions = document.createElement('div');
-    actions.className = 'admin-header-actions';
-    header.appendChild(actions);
+  header.classList.add('unified-topbar');
+
+  const backBtn = header.querySelector('#topbar-back-btn');
+  if (backBtn) {
+    let backWrap = header.querySelector('.unified-back-wrap');
+    if (!backWrap) {
+      backWrap = document.createElement('div');
+      backWrap.className = 'unified-back-wrap';
+      header.prepend(backWrap);
+    }
+    backWrap.appendChild(backBtn);
   }
 
+  let actions = header.querySelector('.admin-header-actions');
+  if (!actions) {
+    actions = header.querySelector('.header-right, .topbar-right, .header-actions');
+    if (actions) {
+      actions.classList.add('admin-header-actions');
+    } else {
+      actions = document.createElement('div');
+      actions.className = 'admin-header-actions';
+      header.appendChild(actions);
+    }
+  }
+  header.appendChild(actions);
+
   let notification = header.querySelector(
-    '.notification-btn, .notification-wrapper, .notification-box, .bell-icon, #notifBtn, .icon-btn'
+    '.admin-header-notification, .notification-btn, .notification-wrapper, .notification-box, .bell-icon, #notifBtn, .icon-btn'
   );
   let profile = header.querySelector(
-    '.user-profile, .admin-dropdown, .student-profile, .admin-chip'
+    '.admin-header-profile, .user-profile, .admin-dropdown, .student-profile, .admin-chip'
   );
 
   if (notification && notification.closest('header') === header) {
@@ -172,7 +198,10 @@ document.addEventListener('DOMContentLoaded', () => {
     notification.classList.add('admin-header-notification');
     notification.setAttribute('title', 'Notifications');
     normalizeNotification(notification);
-    notification.addEventListener('click', openNotifications);
+    if (!notification.dataset.notifBound) {
+      notification.dataset.notifBound = 'true';
+      notification.addEventListener('click', openNotifications);
+    }
   } else {
     notification = createNotificationControl();
     actions.prepend(notification);
@@ -189,23 +218,42 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   populateAdminHeaderInfo();
+}
+
+window.initAdminHeader = initAdminHeader;
+
+document.addEventListener('DOMContentLoaded', () => {
+  initAdminHeader();
+
+  // Handle pages like book-issue-return.js that render <header> asynchronously into #app
+  const observer = new MutationObserver(() => {
+    const header = document.querySelector('header');
+    if (header && !header.classList.contains('unified-topbar')) {
+      initAdminHeader();
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
 });
 
 async function populateAdminHeaderInfo() {
   try {
     const apiBase = window.location.port === '8000' ? '' : 'https://library-backend-r5se.onrender.com';
-    const token = localStorage.getItem('access_token');
+    const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
     let nameStr = null;
 
     if (token) {
       try {
         const res = await fetch(`${apiBase}/api/auth/me`, {
-          headers: { 'Authorization': `Bearer ${token}` }
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Cache-Control': 'no-cache'
+          }
         });
         if (res.ok) {
           const userData = await res.json();
           if (userData && userData.name) {
             nameStr = userData.name;
+            localStorage.setItem('user_info', JSON.stringify(userData));
           }
         }
       } catch (e) {
@@ -214,7 +262,7 @@ async function populateAdminHeaderInfo() {
     }
 
     if (!nameStr) {
-      const rawUser = localStorage.getItem('user_info');
+      const rawUser = localStorage.getItem('user_info') || sessionStorage.getItem('user_info');
       if (rawUser) {
         try {
           const user = JSON.parse(rawUser);
@@ -223,20 +271,34 @@ async function populateAdminHeaderInfo() {
       }
     }
 
-    if (!nameStr) nameStr = 'Admin User';
+    if (!nameStr) {
+      try {
+        const profRes = await fetch(`${apiBase}/api/admin/profile`, {
+          headers: { 'Cache-Control': 'no-cache' }
+        });
+        if (profRes.ok) {
+          const profData = await profRes.json();
+          if (profData && profData.name) nameStr = profData.name;
+        }
+      } catch (e) {}
+    }
 
-    const nameEls = document.querySelectorAll('.admin-profile-name, .admin-name, #admin-username, .user-name');
+    if (!nameStr) nameStr = 'Admin';
+
+    const nameEls = document.querySelectorAll('.admin-profile-name, .admin-name, #admin-username, #adminName, #admin-header-name, .user-name');
     nameEls.forEach(el => {
       el.textContent = nameStr;
     });
 
     // Dynamic notification unread count from Database API
     try {
-      const notifRes = await fetch(`${apiBase}/api/admin/notifications/unread-count`);
+      const notifRes = await fetch(`${apiBase}/api/admin/notifications/unread-count`, {
+        headers: { 'Cache-Control': 'no-cache' }
+      });
       if (notifRes.ok) {
         const notifData = await notifRes.json();
         const cnt = notifData.unreadCount !== undefined ? notifData.unreadCount : 0;
-        document.querySelectorAll('.admin-header-badge, .notification-badge').forEach(badge => {
+        document.querySelectorAll('.admin-header-badge, .notification-badge, #notifCount').forEach(badge => {
           if (cnt > 0) {
             badge.textContent = cnt > 99 ? '99+' : cnt;
             badge.style.display = 'inline-flex';
@@ -258,9 +320,12 @@ function openNotifications(event) {
 }
 
 function normalizeNotification(notification) {
-  const badge = notification.querySelector('.notification-badge, .badge, .notify-badge, #notifCount');
+  const badge = notification.querySelector('.admin-header-badge, .notification-badge, .badge, .notify-badge, #notifCount');
   if (badge) {
-    badge.style.display = 'none';
+    badge.classList.add('admin-header-badge');
+    if (!badge.textContent || badge.textContent.trim() === '0') {
+      badge.style.display = 'none';
+    }
   }
   notification.innerHTML = `
     <i class="fa-regular fa-bell" aria-hidden="true"></i>
@@ -269,18 +334,40 @@ function normalizeNotification(notification) {
 
 function normalizeProfile(profile) {
   const avatar = profile.querySelector('img, .user-avatar-circle, .user-avatar, .avatar, .admin-profile-avatar');
-  if (!avatar) return;
-
-  if (avatar.tagName === 'IMG' && avatar.id === 'adminAvatar') {
-    avatar.hidden = true;
-    if (!profile.querySelector('.admin-profile-avatar')) {
-      avatar.insertAdjacentHTML('afterend', '<span class="admin-profile-avatar"><i class="fa-solid fa-user" aria-hidden="true"></i></span>');
+  if (avatar) {
+    if (avatar.tagName === 'IMG' && avatar.id === 'adminAvatar') {
+      avatar.hidden = true;
+      if (!profile.querySelector('.admin-profile-avatar')) {
+        avatar.insertAdjacentHTML('afterend', '<span class="admin-profile-avatar"><i class="fa-solid fa-user" aria-hidden="true"></i></span>');
+      }
+    } else if (avatar.tagName === 'IMG') {
+      const span = document.createElement('span');
+      span.className = 'admin-profile-avatar';
+      span.innerHTML = '<i class="fa-solid fa-user" aria-hidden="true"></i>';
+      avatar.replaceWith(span);
+    } else {
+      avatar.className = 'admin-profile-avatar';
+      avatar.innerHTML = '<i class="fa-solid fa-user" aria-hidden="true"></i>';
     }
-    return;
+  } else {
+    profile.insertAdjacentHTML('afterbegin', '<span class="admin-profile-avatar"><i class="fa-solid fa-user" aria-hidden="true"></i></span>');
   }
 
-  avatar.className = 'admin-profile-avatar';
-  avatar.innerHTML = '<i class="fa-solid fa-user" aria-hidden="true"></i>';
+  const nameEl = profile.querySelector('.admin-profile-name, .admin-name, #admin-username, #adminName, #admin-header-name, .user-name');
+  if (nameEl) {
+    nameEl.classList.add('admin-profile-name');
+  }
+
+  // Ensure chevron-down icon exists at the end (matching screenshot)
+  const existingChevron = profile.querySelector('.fa-chevron-down, .dropdown-arrow, .chevron');
+  if (existingChevron && existingChevron.tagName !== 'I') {
+    const icon = document.createElement('i');
+    icon.className = 'fa-solid fa-chevron-down';
+    icon.setAttribute('aria-hidden', 'true');
+    existingChevron.replaceWith(icon);
+  } else if (!existingChevron) {
+    profile.insertAdjacentHTML('beforeend', '<i class="fa-solid fa-chevron-down" aria-hidden="true"></i>');
+  }
 }
 
 function createNotificationControl() {

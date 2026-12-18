@@ -52,10 +52,17 @@ function initSidebarToggle() {
 async function loadAdminProfile() {
   try {
     const admin = await fetchJSON("/admin/profile");
-    document.getElementById("adminName").textContent = admin.name;
+    let storedName = null;
+    try {
+      const raw = localStorage.getItem("user_info") || sessionStorage.getItem("user_info");
+      if (raw) storedName = JSON.parse(raw)?.name || null;
+    } catch (_) {}
+    const displayName = storedName || admin.name;
+    const firstName = displayName ? displayName.split(/\s+/)[0] : admin.firstName;
+    document.getElementById("adminName").textContent = displayName;
     document.getElementById("adminRole").textContent = admin.role;
     document.getElementById("adminAvatar").src = admin.avatarUrl;
-    document.getElementById("welcomeHeading").textContent = `Welcome, ${admin.firstName}`;
+    document.getElementById("welcomeHeading").textContent = `Welcome, ${firstName}`;
     document.getElementById("welcomeSub").textContent = "Here's what's happening with your library today.";
     document.getElementById("notifCount").textContent = admin.unreadNotifications ?? 0;
   } catch (err) {

@@ -223,6 +223,8 @@ body {
   grid-template-columns: 310px 1fr;
   gap: 24px;
   align-items: start;
+  width: 100%;
+  min-width: 0;
 }
 
 .selection-card {
@@ -234,6 +236,8 @@ body {
   flex-direction: column;
   gap: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  min-width: 0;
+  width: 100%;
 }
 
 .card-header {
@@ -325,12 +329,16 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   flex-direction: column;
   gap: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  min-width: 0;
+  width: 100%;
 }
 
 .map-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .map-title-wrapper {
@@ -357,15 +365,17 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 
 .seat-matrix-wrapper {
   width: 100%;
-  overflow-x: auto;
+  max-width: 100%;
+  overflow-x: visible;
   padding-bottom: 12px;
 }
 
 .seat-matrix {
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
   gap: 12px;
-  min-width: 100%;
+  width: 100%;
+  min-width: 0;
 }
 
 .matrix-header-row,
@@ -1102,7 +1112,112 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 
 .gf-dept-card {
   padding: 10px 6px;
-  min-width: 105px;
+  min-width: 0;
+}
+
+/* =======================================================
+   SEAT MAP RESPONSIVE BREAKPOINTS (Tablet & Mobile)
+======================================================= */
+@media (max-width: 1180px) {
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ff-departments-grid,
+  .gf-departments-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow-x: visible;
+  }
+}
+
+@media (max-width: 768px) {
+  .selection-card,
+  .seat-map-card {
+    padding: 16px 12px;
+    gap: 14px;
+  }
+
+  .floor-tabs-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .floor-nav-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .floor-nav-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 9px 10px;
+    font-size: 0.82rem;
+  }
+
+  .topbar-legend,
+  .floor-status-counts {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px !important;
+  }
+
+  .ff-departments-grid,
+  .gf-departments-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    overflow-x: visible;
+  }
+
+  .dept-card {
+    min-width: 0;
+    padding: 10px 6px;
+  }
+
+  .dept-title {
+    height: auto;
+    min-height: 30px;
+    font-size: 0.7rem;
+  }
+
+  .side-wing,
+  .section-box-card {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .entrance-badge {
+    padding: 10px 20px;
+    font-size: 0.8rem;
+  }
+
+  .legend-container {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 540px) {
+  .ff-departments-grid,
+  .gf-departments-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .ff-seat-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 0.7rem;
+  }
+
+  .section-subheaders,
+  .section-seat-pair {
+    gap: 14px;
+  }
 }
 
 .dept-num-badge {

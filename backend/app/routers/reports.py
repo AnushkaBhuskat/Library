@@ -625,6 +625,32 @@ def _get_student_user_and_ids(db: Session, user_id: uuid.UUID) -> tuple[Optional
     return user, search_ids
 
 
+def _lower_ids(search_ids: list[str]) -> list[str]:
+    return list({s.strip().lower() for s in search_ids if s and str(s).strip()})
+
+
+def _in_range(dt_val: Any, start_dt: Optional[datetime], end_dt: Optional[datetime]) -> bool:
+    if not start_dt:
+        return True
+    if not dt_val:
+        return False
+    if isinstance(dt_val, date) and not isinstance(dt_val, datetime):
+        dt_val = datetime.combine(dt_val, datetime.min.time())
+    if getattr(dt_val, "tzinfo", None) is not None:
+        dt_val = dt_val.replace(tzinfo=None)
+    return start_dt <= dt_val <= end_dt
+
+
+def _is_overdue_dt(due_dt: Any, now_dt: datetime) -> bool:
+    if not due_dt:
+        return False
+    if isinstance(due_dt, date) and not isinstance(due_dt, datetime):
+        due_dt = datetime.combine(due_dt, datetime.max.time())
+    if getattr(due_dt, "tzinfo", None) is not None:
+        due_dt = due_dt.replace(tzinfo=None)
+    return due_dt < now_dt
+
+
 @student_router.get("/overview")
 def student_overview_report(
     preset: Optional[str] = Query(None),
@@ -635,34 +661,45 @@ def student_overview_report(
 ):
     start_dt, end_dt = _parse_date_range(preset, start_date, end_date)
     user, search_ids = _get_student_user_and_ids(db, user_id)
+    lower_ids = _lower_ids(search_ids)
     target_user_id = user.id if user else user_id
 
     # Student active issues (unreturned books)
-    issues = db.query(BookIssue).filter(BookIssue.student_id.in_(search_ids)).all()
+    issues = db.query(BookIssue).filter(func.lower(BookIssue.student_id).in_(lower_ids)).order_by(desc(BookIssue.issue_date)).all() if lower_ids else []
+    if start_dt:
+        issues = [i for i in issues if _in_range(i.issue_date or i.created_at, start_dt, end_dt)]
+
     currently_issued = sum(1 for i in issues if i.return_date is None)
     returned_count = sum(1 for i in issues if i.return_date is not None)
     now = datetime.now()
-    overdue_count = sum(1 for i in issues if i.return_date is None and i.due_date and i.due_date < now)
+    overdue_count = sum(1 for i in issues if i.return_date is None and _is_overdue_dt(i.due_date, now))
 
     # Student fines
-    fines = db.query(BookFine).filter(BookFine.student_id.in_(search_ids)).all()
+    fines = db.query(BookFine).filter(func.lower(BookFine.student_id).in_(lower_ids)).all() if lower_ids else []
+    if start_dt:
+        fines = [f for f in fines if _in_range(f.created_at or f.original_due_date, start_dt, end_dt)]
     pending_fines_amt = sum(max(0.0, float(f.fine_amount or 0.0) - float(f.fine_paid or 0.0)) for f in fines if f.status != "Paid")
 
     # Student seat bookings
-    seat_bookings = db.query(SeatReservation).filter(
+    seat_rows = db.query(SeatReservation).filter(
         or_(
             SeatReservation.user_id == target_user_id,
-            func.cast(SeatReservation.user_id, String).in_(search_ids)
+            func.lower(func.cast(SeatReservation.user_id, String)).in_(lower_ids)
         )
-    ).count()
+    ).all() if (target_user_id or lower_ids) else []
+    if start_dt:
+        seat_rows = [r for r in seat_rows if _in_range(r.booking_date or r.start_time or r.created_at, start_dt, end_dt)]
+    seat_bookings = len(seat_rows)
 
     # Student attendance
     att_logs = db.query(AttendanceLog).filter(
         or_(
             AttendanceLog.user_id == target_user_id,
-            func.cast(AttendanceLog.user_id, String).in_(search_ids)
+            func.lower(func.cast(AttendanceLog.user_id, String)).in_(lower_ids)
         )
-    ).all()
+    ).all() if (target_user_id or lower_ids) else []
+    if start_dt:
+        att_logs = [a for a in att_logs if _in_range(a.check_in_time or a.date, start_dt, end_dt)]
     present_days = len(att_logs)
     attendance_rate = min(100.0, round((present_days / 25.0) * 100, 1)) if present_days > 0 else 0.0
 
@@ -687,7 +724,7 @@ def student_overview_report(
             "dueDate": i.due_date.strftime("%Y-%m-%d") if i.due_date else "-",
             "returnDate": i.return_date.strftime("%Y-%m-%d") if i.return_date else "-",
             "fine": float(fine_obj.fine_amount) if fine_obj else 0.0,
-            "status": "Returned" if i.return_date else ("Overdue" if (i.due_date and i.due_date < now) else "Issued")
+            "status": "Returned" if i.return_date else ("Overdue" if _is_overdue_dt(i.due_date, now) else "Issued")
         })
 
     # Student notifications
@@ -695,7 +732,7 @@ def student_overview_report(
         or_(
             Notification.user_id == target_user_id,
             Notification.user_id.is_(None),
-            func.cast(Notification.user_id, String).in_(search_ids)
+            func.lower(func.cast(Notification.user_id, String)).in_(lower_ids)
         )
     ).order_by(desc(Notification.created_at)).limit(5).all()
 
@@ -735,12 +772,20 @@ def student_overview_report(
 
 @student_router.get("/books")
 def student_books_report(
+    preset: Optional[str] = Query(None),
+    start_date: Optional[str] = Query(None),
+    end_date: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     user_id: uuid.UUID = Depends(get_current_user_id)
 ):
+    start_dt, end_dt = _parse_date_range(preset, start_date, end_date)
     user, search_ids = _get_student_user_and_ids(db, user_id)
-    issues = db.query(BookIssue).filter(BookIssue.student_id.in_(search_ids)).order_by(desc(BookIssue.issue_date)).all()
+    lower_ids = _lower_ids(search_ids)
+    issues = db.query(BookIssue).filter(func.lower(BookIssue.student_id).in_(lower_ids)).order_by(desc(BookIssue.issue_date)).all() if lower_ids else []
+    if start_dt:
+        issues = [i for i in issues if _in_range(i.issue_date or i.created_at, start_dt, end_dt)]
 
+    now = datetime.now()
     book_list = []
     for i in issues:
         bk = db.query(Book).filter(or_(func.cast(Book.id, String) == i.book_id if hasattr(Book, "id") else False, Book.title == i.book_title)).first()
@@ -753,7 +798,7 @@ def student_books_report(
             "issueDate": i.issue_date.strftime("%Y-%m-%d") if i.issue_date else "-",
             "dueDate": i.due_date.strftime("%Y-%m-%d") if i.due_date else "-",
             "returnDate": i.return_date.strftime("%Y-%m-%d") if i.return_date else "-",
-            "status": "Returned" if i.return_date else ("Overdue" if (i.due_date and i.due_date < datetime.now()) else "Issued")
+            "status": "Returned" if i.return_date else ("Overdue" if _is_overdue_dt(i.due_date, now) else "Issued")
         })
 
     return {"success": True, "books": book_list}
@@ -761,11 +806,18 @@ def student_books_report(
 
 @student_router.get("/fines")
 def student_fines_report(
+    preset: Optional[str] = Query(None),
+    start_date: Optional[str] = Query(None),
+    end_date: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     user_id: uuid.UUID = Depends(get_current_user_id)
 ):
+    start_dt, end_dt = _parse_date_range(preset, start_date, end_date)
     user, search_ids = _get_student_user_and_ids(db, user_id)
-    fines = db.query(BookFine).filter(BookFine.student_id.in_(search_ids)).order_by(desc(BookFine.created_at)).all()
+    lower_ids = _lower_ids(search_ids)
+    fines = db.query(BookFine).filter(func.lower(BookFine.student_id).in_(lower_ids)).order_by(desc(BookFine.created_at)).all() if lower_ids else []
+    if start_dt:
+        fines = [f for f in fines if _in_range(f.created_at or f.original_due_date, start_dt, end_dt)]
 
     fine_list = []
     for f in fines:
@@ -787,17 +839,24 @@ def student_fines_report(
 
 @student_router.get("/attendance")
 def student_attendance_report(
+    preset: Optional[str] = Query(None),
+    start_date: Optional[str] = Query(None),
+    end_date: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     user_id: uuid.UUID = Depends(get_current_user_id)
 ):
+    start_dt, end_dt = _parse_date_range(preset, start_date, end_date)
     user, search_ids = _get_student_user_and_ids(db, user_id)
+    lower_ids = _lower_ids(search_ids)
     target_uid = user.id if user else user_id
     logs = db.query(AttendanceLog).filter(
         or_(
             AttendanceLog.user_id == target_uid,
-            func.cast(AttendanceLog.user_id, String).in_(search_ids)
+            func.lower(func.cast(AttendanceLog.user_id, String)).in_(lower_ids)
         )
-    ).order_by(desc(AttendanceLog.check_in_time)).all()
+    ).order_by(desc(AttendanceLog.check_in_time)).all() if (target_uid or lower_ids) else []
+    if start_dt:
+        logs = [l for l in logs if _in_range(l.check_in_time or l.date, start_dt, end_dt)]
 
     att_list = []
     for l in logs:
@@ -822,17 +881,24 @@ def student_attendance_report(
 
 @student_router.get("/seats")
 def student_seats_report(
+    preset: Optional[str] = Query(None),
+    start_date: Optional[str] = Query(None),
+    end_date: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     user_id: uuid.UUID = Depends(get_current_user_id)
 ):
+    start_dt, end_dt = _parse_date_range(preset, start_date, end_date)
     user, search_ids = _get_student_user_and_ids(db, user_id)
+    lower_ids = _lower_ids(search_ids)
     target_uid = user.id if user else user_id
     reservations = db.query(SeatReservation).filter(
         or_(
             SeatReservation.user_id == target_uid,
-            func.cast(SeatReservation.user_id, String).in_(search_ids)
+            func.lower(func.cast(SeatReservation.user_id, String)).in_(lower_ids)
         )
-    ).order_by(desc(SeatReservation.created_at)).all()
+    ).order_by(desc(SeatReservation.created_at)).all() if (target_uid or lower_ids) else []
+    if start_dt:
+        reservations = [r for r in reservations if _in_range(r.booking_date or r.start_time or r.created_at, start_dt, end_dt)]
 
     booking_list = []
     for r in reservations:
@@ -852,12 +918,25 @@ def student_seats_report(
 
 @student_router.get("/notifications")
 def student_notifications_report(
+    preset: Optional[str] = Query(None),
+    start_date: Optional[str] = Query(None),
+    end_date: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     user_id: uuid.UUID = Depends(get_current_user_id)
 ):
+    start_dt, end_dt = _parse_date_range(preset, start_date, end_date)
+    user, search_ids = _get_student_user_and_ids(db, user_id)
+    lower_ids = _lower_ids(search_ids)
+    target_uid = user.id if user else user_id
     notifs = db.query(Notification).filter(
-        or_(Notification.user_id == user_id, Notification.user_id.is_(None))
+        or_(
+            Notification.user_id == target_uid,
+            Notification.user_id.is_(None),
+            func.lower(func.cast(Notification.user_id, String)).in_(lower_ids)
+        )
     ).order_by(desc(Notification.created_at)).all()
+    if start_dt:
+        notifs = [n for n in notifs if _in_range(n.created_at, start_dt, end_dt)]
 
     notif_list = [{
         "id": str(n.id),
@@ -997,7 +1076,7 @@ def student_download_report(
             rows.append([t["bookTitle"], t["issueDate"], t["dueDate"], t["returnDate"], f"Rs. {t['fine']}", t["status"]])
 
     elif report_clean == "books":
-        res = student_books_report(db=db, user_id=user_id)
+        res = student_books_report(preset=preset, start_date=start_date, end_date=end_date, db=db, user_id=user_id)
         books = res.get("books", [])
         active_cnt = sum(1 for b in books if b.get("returnDate") == "-" or "returned" not in (b.get("status") or "").lower())
         returned_cnt = sum(1 for b in books if b.get("returnDate") != "-" or "returned" in (b.get("status") or "").lower())
@@ -1011,7 +1090,7 @@ def student_download_report(
             rows.append([b["issueCode"], b["title"], b["author"], b["isbn"], b["issueDate"], b["dueDate"], b["returnDate"], b["status"]])
 
     elif report_clean == "fines":
-        res = student_fines_report(db=db, user_id=user_id)
+        res = student_fines_report(preset=preset, start_date=start_date, end_date=end_date, db=db, user_id=user_id)
         fines = res.get("fines", [])
         total_paid = sum(float(f.get("finePaid", 0)) for f in fines)
         pending_amt = sum(float(f.get("fineAmount", 0)) - float(f.get("finePaid", 0)) for f in fines if f.get("status") != "Paid")
@@ -1025,7 +1104,7 @@ def student_download_report(
             rows.append([f["fineCode"], f["bookTitle"], f["originalDueDate"], f["returnDate"], f"{f['daysOverdue']} days", f"Rs. {f['fineAmount']}", f"Rs. {f['finePaid']}", f["status"]])
 
     elif report_clean == "attendance":
-        res = student_attendance_report(db=db, user_id=user_id)
+        res = student_attendance_report(preset=preset, start_date=start_date, end_date=end_date, db=db, user_id=user_id)
         att = res.get("attendance", [])
         st = res.get("stats", {})
         kpi_pairs = [
@@ -1037,7 +1116,7 @@ def student_download_report(
             rows.append([a["date"], a["checkInTime"], a["checkOutTime"], a["method"], a["status"]])
 
     elif report_clean == "seats":
-        res = student_seats_report(db=db, user_id=user_id)
+        res = student_seats_report(preset=preset, start_date=start_date, end_date=end_date, db=db, user_id=user_id)
         bk = res.get("bookings", [])
         kpi_pairs = [("Total Reservations", str(len(bk)))]
         headers = ["Seat Code", "Floor Location", "Booking Date", "Time Slot", "Status"]
@@ -1045,7 +1124,7 @@ def student_download_report(
             rows.append([b["seatCode"], b["floor"], b["bookingDate"], f"{b['startTime']} - {b['endTime']}", b["status"]])
 
     else:
-        res = student_notifications_report(db=db, user_id=user_id)
+        res = student_notifications_report(preset=preset, start_date=start_date, end_date=end_date, db=db, user_id=user_id)
         notifs = res.get("notifications", [])
         kpi_pairs = [("Total Notifications", str(len(notifs)))]
         headers = ["Title", "Message", "Category", "Date"]

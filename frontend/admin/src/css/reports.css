@@ -741,12 +741,54 @@ body {
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  .sidebar {
-    width: 80px;
-    min-width: 80px;
-    padding: 16px 8px;
+}
+
+@media (max-width: 768px) {
+  body,
+  .app-container {
+    height: auto;
+    width: 100%;
+    overflow: visible;
+    flex-direction: column;
   }
-  .brand-details, .nav-item span {
-    display: none;
+
+  .content-container {
+    padding: 16px 14px;
+  }
+
+  .page-title-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .title-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-group {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .filter-input,
+  .filter-select {
+    width: 100%;
+  }
+
+  .reports-table-card {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
   }
 }

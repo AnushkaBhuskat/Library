@@ -2,10 +2,43 @@
    SMART LIBRARY MANAGEMENT SYSTEM - STUDENT REPORTS MODULE
    ========================================================================== */
 
-const API_STUDENT_REPORTS_URL = "https://library-backend-r5se.onrender.com/api/student/reports";
+const _reportsApiBase = (typeof getApiBase === "function")
+  ? getApiBase()
+  : (window.location.port === "8000" ? "" : "https://library-backend-r5se.onrender.com");
+const API_STUDENT_REPORTS_URL = `${_reportsApiBase}/api/student/reports`;
 
 let currentStudentTab = "overview";
 let studentChart = null;
+
+function _getStudentAuthContext() {
+  const token =
+    localStorage.getItem("access_token") ||
+    sessionStorage.getItem("access_token") ||
+    localStorage.getItem("token") ||
+    localStorage.getItem("student_token");
+
+  let user = null;
+  try {
+    const raw =
+      localStorage.getItem("user_info") ||
+      sessionStorage.getItem("user_info") ||
+      localStorage.getItem("student_info");
+    if (raw) user = JSON.parse(raw);
+  } catch (_) {}
+
+  const headers = {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-cache"
+  };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  if (user && user.id) headers["X-User-Id"] = String(user.id);
+  if (user && user.email) headers["X-User-Email"] = String(user.email);
+
+  const userIdentifier =
+    (user && (user.id || user.rollNumber || user.roll_number || user.libraryCardNumber || user.email)) || null;
+
+  return { token, user, headers, userIdentifier };
+}
 
 document.addEventListener("DOMContentLoaded", () => {
   initStudentTabs();
@@ -52,8 +85,10 @@ function initStudentExports() {
 
 function triggerStudentDownload(format) {
   const preset = document.getElementById("date-preset-filter").value;
+  const { userIdentifier } = _getStudentAuthContext();
   let url = `${API_STUDENT_REPORTS_URL}/download?report_type=${currentStudentTab}&format=${format}`;
-  if (preset && preset !== "all") url += `&preset=${preset}`;
+  if (preset && preset !== "all") url += `&preset=${encodeURIComponent(preset)}`;
+  if (userIdentifier) url += `&user_id=${encodeURIComponent(userIdentifier)}`;
   window.open(url, "_blank");
 }
 
@@ -62,20 +97,21 @@ function triggerStudentDownload(format) {
  */
 async function loadStudentReportData() {
   const preset = document.getElementById("date-preset-filter").value;
+  const { headers, userIdentifier } = _getStudentAuthContext();
   let queryParams = new URLSearchParams();
   if (preset && preset !== "all") queryParams.append("preset", preset);
+  if (userIdentifier) queryParams.append("user_id", userIdentifier);
 
   const queryString = queryParams.toString() ? `?${queryParams.toString()}` : "";
-  const token = localStorage.getItem("token") || localStorage.getItem("student_token");
 
   try {
     let endpoint = `${API_STUDENT_REPORTS_URL}/${currentStudentTab}${queryString}`;
-    let res = await fetch(endpoint, {
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { "Authorization": `Bearer ${token}` } : {})
-      }
-    });
+    let res = await fetch(endpoint, { headers });
+
+    if (!res.ok) {
+      console.error("Student report HTTP error:", res.status);
+      return;
+    }
 
     let data = await res.json();
     if (!data.success) {

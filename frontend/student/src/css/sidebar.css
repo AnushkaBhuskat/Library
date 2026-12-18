@@ -5,12 +5,66 @@
 }
 
 /* =======================================================
-   DESKTOP DEFAULT: Solid Blue Sidebar (#3D539F)
+   DESKTOP DEFAULT: Solid Blue Sidebar (#3D539F) + Sticky Navbar
 ======================================================= */
 #sidebar-placeholder {
   width: 260px;
   min-width: 260px;
   flex-shrink: 0;
+}
+
+@media (min-width: 769px) {
+  html:has(.student-portal-shell),
+  body.student-portal-shell {
+    height: 100vh !important;
+    max-height: 100vh !important;
+    overflow: hidden !important;
+  }
+
+  .student-portal-shell .layout-container,
+  .student-portal-shell .app-container,
+  .student-portal-shell .layout {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    overflow: hidden !important;
+  }
+
+  .student-portal-shell #sidebar-placeholder {
+    width: 260px !important;
+    min-width: 260px !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    flex-shrink: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .student-portal-shell .sidebar {
+    position: relative !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 260px !important;
+    min-width: 260px !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    flex-shrink: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .student-portal-shell .main-wrapper,
+  .student-portal-shell .main {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
 }
 
 .tabbar {
@@ -22,103 +76,283 @@
   cursor: pointer;
 }
 
-/* Universal Topbar & Header-Right styling across all student pages */
+/* Unified Non-Scrolling Topbar across all Student pages */
+header.unified-topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 90 !important;
+  flex-shrink: 0 !important;
+  width: 100% !important;
+  height: 68px !important;
+  min-height: 68px !important;
+  max-height: 68px !important;
+  padding: 0 32px !important;
+  margin: 0 !important;
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  box-shadow: none !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 16px !important;
+}
+
+header.unified-topbar > *:not(.student-header-actions) {
+  display: none !important;
+}
+
+/* Fallback Topbar & Header-Right styling */
 .topbar, .top-header {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  padding: 14px 40px;
+  padding: 0 32px;
+  min-height: 68px;
   background-color: #ffffff;
   border-bottom: 1px solid #e2e8f0;
 }
 
 .header-right, .topbar-right, .header-actions, .student-header-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 18px;
-  margin-left: auto;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 16px !important;
+  margin-left: auto !important;
 }
 
-.notification-btn, .notification-wrapper, .notif-btn, .student-header-button {
-  position: relative;
-  width: 42px;
-  height: 42px;
-  min-width: 42px;
-  min-height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #e2e8f0;
-  border-radius: 50%;
-  background: #ffffff;
-  color: #64748b;
-  cursor: pointer;
+.notification-btn, .notification-wrapper, .notif-btn, .student-header-notification, .student-header-button {
+  position: relative !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  color: #64748b !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.notification-btn:hover, .notif-btn:hover, .student-header-notification:hover {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+.notification-btn i, .notif-btn i, .student-header-notification i {
+  font-size: 1rem !important;
 }
 
 .notification-badge, .badge, .notif-badge, .student-header-badge {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  display: flex;
+  position: absolute !important;
+  top: -2px !important;
+  right: -2px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 4px !important;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #ffffff;
-  border-radius: 999px;
-  background: #ef4444;
-  color: #ffffff;
-  font-size: 0.68rem;
-  font-weight: 700;
+  border: 2px solid #ffffff !important;
+  border-radius: 999px !important;
+  background: #ef4444 !important;
+  color: #ffffff !important;
+  font-size: 0.68rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
 }
 
-.user-profile, .student-profile, .user-profile-chip, .student-profile-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #0f172a;
-  text-decoration: none;
-  cursor: pointer;
+.user-profile, .student-profile, .user-profile-chip, .student-header-profile, .student-profile-link {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 4px 6px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #0f172a !important;
+  text-decoration: none !important;
+  cursor: pointer !important;
+}
+
+.student-header-profile .chip-info,
+.student-header-profile .user-info {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+}
+
+.student-header-profile .chip-role,
+.student-header-profile .user-role,
+.student-header-profile #headerStudentRole,
+.student-header-profile #student-role {
+  display: none !important;
 }
 
 .user-avatar-circle, .chip-avatar, .student-profile-avatar, .avatar-placeholder, .avatar-box, .avatar {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
-  border-radius: 50%;
-  background: #3b82f6 !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  border-radius: 50% !important;
+  background: #3d8df5 !important;
   color: #ffffff !important;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 0.9rem;
+  display: grid !important;
+  place-items: center !important;
+  font-weight: 700 !important;
+  font-size: 0.9rem !important;
 }
 
-.user-name, .chip-name, .student-profile-name, #student-name {
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: #0f172a;
+.user-name, .chip-name, .student-profile-name, #student-name, #headerStudentName {
+  font-weight: 700 !important;
+  font-size: 0.9rem !important;
+  color: #0f172a !important;
+  white-space: nowrap !important;
 }
 
-.profile-chevron, .user-profile i {
-  font-size: 12px;
-  color: #94a3b8;
-  margin-left: 2px;
+.profile-chevron, .user-profile i.fa-chevron-down, .student-header-profile > .fa-chevron-down {
+  font-size: 0.75rem !important;
+  color: #94a3b8 !important;
+  margin-left: 0 !important;
+}
+
+.student-header-profile .student-profile-avatar {
+  display: grid !important;
+}
+
+.student-header-profile img#student-avatar,
+.student-header-profile .avatar-img {
+  display: none !important;
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .student-portal-shell #sidebar-placeholder,
+  .student-portal-shell .sidebar,
+  #sidebar-placeholder,
+  .sidebar {
+    width: 220px !important;
+    min-width: 220px !important;
+  }
+
+  header.unified-topbar {
+    padding: 0 20px !important;
+  }
+
+  .student-portal-shell .page-content,
+  .student-portal-shell .content-container,
+  .student-portal-shell .content-body,
+  .student-portal-shell .content-area,
+  .student-portal-shell .dashboard-content {
+    padding: 20px !important;
+  }
 }
 
 @media (max-width: 768px) {
+  html:has(.student-portal-shell) {
+    height: auto !important;
+    max-height: none !important;
+    overflow-x: clip !important;
+    overflow-y: auto !important;
+  }
+
+  body.student-portal-shell,
+  .student-portal-shell,
+  .student-portal-shell .layout-container,
+  .student-portal-shell .app-container,
+  .student-portal-shell .app-layout,
+  .student-portal-shell .layout {
+    flex-direction: column !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  body.student-portal-shell,
+  .student-portal-shell .main-wrapper,
+  .student-portal-shell .main {
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-bottom: 88px !important;
+  }
+
+  .student-portal-shell .page-content,
+  .student-portal-shell .content-container,
+  .student-portal-shell .content-body,
+  .student-portal-shell .content-area,
+  .student-portal-shell .dashboard-content {
+    padding: 16px 14px !important;
+  }
+
+  .table-responsive,
+  .table-container,
+  .table-wrap {
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .page-title-bar,
+  .filter-bar,
+  .top-action-bar,
+  .toolbar,
+  .filters-row {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  .search-box {
+    width: 100% !important;
+  }
+
+  .notif-item-card {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .charts-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .modal-card,
+  .modal-content,
+  .modal-box,
+  .modal-dialog {
+    width: calc(100vw - 24px) !important;
+    max-width: 100% !important;
+    max-height: 90vh !important;
+    overflow-y: auto !important;
+  }
+
+  header.unified-topbar {
+    padding: 0 16px !important;
+    height: 60px !important;
+    min-height: 60px !important;
+    max-height: 60px !important;
+  }
+
   .student-profile-name,
   .student-profile-link > svg {
     display: none;
   }
 
   .student-profile-avatar {
-    width: 36px;
-    height: 36px;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
   }
 }
 
@@ -133,11 +367,11 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 22px 14px;
+  padding: 18px 14px;
   box-shadow: 3px 0 10px rgba(0, 0, 0, 0.05);
   box-sizing: border-box;
   z-index: 100;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .sidebar::-webkit-scrollbar {
@@ -252,29 +486,34 @@
     padding-bottom: 84px !important;
   }
 
-  .sidebar {
+  .sidebar,
+  .student-portal-shell .sidebar {
     position: fixed !important;
     top: auto !important;
-    bottom: 12px !important;
+    bottom: 10px !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
-    width: calc(100% - 20px) !important;
-    max-width: 420px !important;
-    height: 60px !important;
+    width: calc(100% - 16px) !important;
+    min-width: 0 !important;
+    max-width: 520px !important;
+    height: 62px !important;
+    max-height: 62px !important;
     background: #ffffff !important;
     border-radius: 32px !important;
     box-shadow: 0 8px 24px rgba(61, 83, 159, 0.18), 0 2px 6px rgba(0, 0, 0, 0.06) !important;
     border: 1px solid #e2e8f0 !important;
-    padding: 4px 6px !important;
+    padding: 4px 8px !important;
     flex-direction: row !important;
     align-items: center !important;
     justify-content: center !important;
     z-index: 9999 !important;
     box-sizing: border-box !important;
+    overflow: hidden !important;
   }
 
   .sidebar-top {
     width: 100% !important;
+    overflow: hidden !important;
   }
 
   .panel-header,
@@ -296,18 +535,27 @@
     justify-content: space-around !important;
     align-items: center !important;
     width: 100% !important;
-    gap: 0 !important;
+    gap: 2px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .nav-menu::-webkit-scrollbar {
+    display: none;
   }
 
   .nav-item {
-    flex: 1 1 0% !important;
-    min-width: 0 !important;
+    flex: 1 0 auto !important;
+    min-width: 50px !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
     gap: 2px !important;
-    padding: 4px 2px !important;
+    padding: 4px 3px !important;
     background: transparent !important;
     box-shadow: none !important;
     color: #94a3b8 !important;
@@ -341,5 +589,11 @@
   .nav-item.active .nav-text.mobile-name {
     color: #3D539F !important;
     font-weight: 800 !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .kpi-grid {
+    grid-template-columns: 1fr !important;
   }
 }
