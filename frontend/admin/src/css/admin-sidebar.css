@@ -102,14 +102,21 @@ header.unified-topbar {
   gap: 16px !important;
 }
 
-header.unified-topbar > *:not(.admin-header-actions):not(.unified-back-wrap) {
+header.unified-topbar > *:not(.admin-header-actions):not(.unified-back-wrap):not(.unified-topbar-left) {
   display: none !important;
 }
 
+header.unified-topbar > .unified-topbar-left,
 header.unified-topbar > .unified-back-wrap {
   margin-right: auto !important;
   display: flex !important;
   align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+
+.mobile-topbar-logout-btn {
+  display: none !important;
 }
 
 /* Every admin shell should use the space beside the shared sidebar. */
@@ -392,11 +399,15 @@ header.unified-topbar > .unified-back-wrap {
    MOBILE VIEW (<= 768px): Floating Bottom Dock
 ======================================================= */
 @media (max-width: 768px) {
+  html,
+  body,
   html:has(.portal-with-sidebar) {
+    width: 100% !important;
+    max-width: 100% !important;
     height: auto !important;
     max-height: none !important;
     overflow-x: clip !important;
-    overflow-y: auto !important;
+    overflow-y: visible !important;
   }
 
   body.portal-with-sidebar,
@@ -407,9 +418,12 @@ header.unified-topbar > .unified-back-wrap {
   .portal-with-sidebar #app {
     flex-direction: column !important;
     width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
+    overflow-x: clip !important;
   }
 
   .portal-with-sidebar > .main-wrapper,
@@ -418,10 +432,30 @@ header.unified-topbar > .unified-back-wrap {
   .main-wrapper,
   .main {
     width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
+    overflow-x: clip !important;
     padding-bottom: 88px !important;
+  }
+
+  .grid-2 > *,
+  .stats-grid > *,
+  .charts-grid > *,
+  .kpi-grid > *,
+  .metrics-grid > *,
+  .card,
+  .stat-card,
+  .author-header-actions,
+  .author-search-input {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .author-search-input {
+    width: 100% !important;
   }
 
   .portal-with-sidebar .page-content,
@@ -464,51 +498,120 @@ header.unified-topbar > .unified-back-wrap {
   }
 
   header.unified-topbar {
-    padding: 0 16px !important;
+    padding: 0 12px !important;
+    gap: 8px !important;
+    justify-content: space-between !important;
     height: 60px !important;
     min-height: 60px !important;
     max-height: 60px !important;
   }
 
+  .mobile-topbar-logout-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #ffffff !important;
+    color: #64748b !important;
+    font-size: 0.95rem !important;
+    line-height: 1 !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .mobile-topbar-logout-btn:hover {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+    color: #3D539F !important;
+  }
+
+  .mobile-topbar-logout-btn:active {
+    transform: scale(0.97);
+  }
+
+  .admin-header-actions {
+    gap: 8px !important;
+    min-width: 0 !important;
+  }
+
+  .admin-header-notification {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+  }
+
+  .admin-profile-avatar {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+  }
+
+  .admin-profile-name {
+    max-width: 112px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: 0.84rem !important;
+  }
+
   #sidebar-placeholder,
+  body #sidebar-placeholder,
   .portal-with-sidebar #sidebar-placeholder {
+    position: static !important;
     width: 0 !important;
     min-width: 0 !important;
     height: 0 !important;
+    flex: 0 0 0 !important;
+    overflow: visible !important;
     display: block;
   }
 
   body {
-    padding-bottom: 84px !important;
+    padding-bottom: 88px !important;
   }
 
-  .sidebar,
+  body .sidebar,
+  body #sidebar-placeholder .sidebar,
   .portal-with-sidebar .sidebar {
     position: fixed !important;
     top: auto !important;
     bottom: 10px !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
-    width: calc(100% - 16px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    transform: none !important;
+    width: auto !important;
     min-width: 0 !important;
-    max-width: 580px !important;
+    max-width: min(520px, calc(100vw - 24px)) !important;
+    margin: 0 auto !important;
     height: 62px !important;
     max-height: 62px !important;
     background: #ffffff !important;
     border-radius: 32px !important;
-    box-shadow: 0 8px 24px rgba(61, 83, 159, 0.18), 0 2px 6px rgba(0, 0, 0, 0.06) !important;
+    box-shadow: 0 4px 14px rgba(61, 83, 159, 0.14), 0 1px 4px rgba(0, 0, 0, 0.06) !important;
     border: 1px solid #e2e8f0 !important;
     padding: 4px 10px !important;
     flex-direction: row !important;
     align-items: center !important;
     justify-content: flex-start !important;
-    z-index: 9999 !important;
+    z-index: 99999 !important;
     box-sizing: border-box !important;
     overflow: hidden !important;
   }
 
   .sidebar-top {
     width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    display: flex !important;
+    align-items: center !important;
     overflow: hidden !important;
   }
 
@@ -528,12 +631,17 @@ header.unified-topbar > .unified-back-wrap {
   .nav-menu {
     display: flex !important;
     flex-direction: row !important;
+    flex-wrap: nowrap !important;
     justify-content: flex-start !important;
     align-items: center !important;
     width: 100% !important;
-    gap: 4px !important;
+    height: 100% !important;
+    padding: 0 4px !important;
+    gap: 6px !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
+    touch-action: pan-x !important;
+    overscroll-behavior-x: contain !important;
     scrollbar-width: none !important;
     -ms-overflow-style: none !important;
     -webkit-overflow-scrolling: touch;
@@ -545,7 +653,7 @@ header.unified-topbar > .unified-back-wrap {
 
   .nav-item {
     flex: 0 0 auto !important;
-    min-width: 58px !important;
+    min-width: 60px !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;

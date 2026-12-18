@@ -160,9 +160,43 @@ function initStudentHeader() {
   if (header) {
     header.classList.add('unified-topbar');
 
-    // 1. Remove topbar logout button from header (logout remains in sidebar)
-    const logoutBtns = header.querySelectorAll('.mobile-logout-btn, #mobile-logout-btn, [title="Logout"]');
+    // 1. Remove legacy inline topbar logout buttons to avoid duplicate prompts
+    const logoutBtns = header.querySelectorAll('.mobile-logout-btn, #mobile-logout-btn');
     logoutBtns.forEach(btn => btn.remove());
+
+    // 1b. Ensure unified left container with mobile logout button
+    let leftWrap = header.querySelector('.unified-topbar-left');
+    if (!leftWrap) {
+      leftWrap = document.createElement('div');
+      leftWrap.className = 'unified-topbar-left';
+      header.prepend(leftWrap);
+    } else {
+      header.prepend(leftWrap);
+    }
+
+    if (!leftWrap.querySelector('.mobile-topbar-logout-btn')) {
+      const mobileLogoutBtn = document.createElement('button');
+      mobileLogoutBtn.type = 'button';
+      mobileLogoutBtn.className = 'mobile-topbar-logout-btn';
+      mobileLogoutBtn.title = 'Logout';
+      mobileLogoutBtn.setAttribute('aria-label', 'Logout');
+      mobileLogoutBtn.innerHTML = '<i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>';
+      mobileLogoutBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (!confirm('Are you sure you want to log out?')) return;
+        if (typeof window.performStudentLogout === 'function') {
+          window.performStudentLogout();
+          return;
+        }
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('user_info');
+        localStorage.removeItem('student_info');
+        document.cookie = 'access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;';
+        document.cookie = 'cetguru_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;';
+        window.location.href = window.location.pathname.includes('/student/') ? '../index.html' : 'index.html';
+      });
+      leftWrap.prepend(mobileLogoutBtn);
+    }
 
     // 2. Ensure container .student-header-actions exists
     let actions = header.querySelector('.student-header-actions');

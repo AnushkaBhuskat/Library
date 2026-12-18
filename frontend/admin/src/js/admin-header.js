@@ -162,13 +162,28 @@ function initAdminHeader() {
 
   header.classList.add('unified-topbar');
 
+  let leftWrap = header.querySelector('.unified-topbar-left');
+  if (!leftWrap) {
+    leftWrap = document.createElement('div');
+    leftWrap.className = 'unified-topbar-left';
+    header.prepend(leftWrap);
+  } else {
+    header.prepend(leftWrap);
+  }
+
+  let mobileLogoutBtn = leftWrap.querySelector('.mobile-topbar-logout-btn');
+  if (!mobileLogoutBtn) {
+    mobileLogoutBtn = createAdminMobileLogoutButton();
+    leftWrap.prepend(mobileLogoutBtn);
+  }
+
   const backBtn = header.querySelector('#topbar-back-btn');
   if (backBtn) {
-    let backWrap = header.querySelector('.unified-back-wrap');
+    let backWrap = leftWrap.querySelector('.unified-back-wrap');
     if (!backWrap) {
       backWrap = document.createElement('div');
       backWrap.className = 'unified-back-wrap';
-      header.prepend(backWrap);
+      leftWrap.appendChild(backWrap);
     }
     backWrap.appendChild(backBtn);
   }
@@ -380,6 +395,30 @@ function createNotificationControl() {
     <i class="fa-regular fa-bell" aria-hidden="true"></i>
     <span class="admin-header-badge" style="display: none;"></span>`;
   button.addEventListener('click', openNotifications);
+  return button;
+}
+
+function createAdminMobileLogoutButton() {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'mobile-topbar-logout-btn';
+  button.title = 'Logout';
+  button.setAttribute('aria-label', 'Logout');
+  button.innerHTML = '<i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>';
+  button.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (!confirm('Are you sure you want to log out of the Admin Panel?')) return;
+    if (typeof window.performAdminLogout === 'function') {
+      window.performAdminLogout();
+      return;
+    }
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('user_info');
+    localStorage.removeItem('student_info');
+    document.cookie = 'access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;';
+    document.cookie = 'cetguru_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;';
+    window.location.href = window.location.pathname.includes('/admin/') ? '../index.html' : 'index.html';
+  });
   return button;
 }
 
