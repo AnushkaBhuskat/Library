@@ -6,9 +6,9 @@
    instead of falling back to fake data.
    ========================================================== */
 
-const API_BASE = (window.location.port === "8000" || window.location.protocol === "file:")
-  ? "/api"
-  : (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "https://library-backend-r5se.onrender.com/api" : "/api");
+const API_BASE = window.API_BASE_URL
+  ? `${String(window.API_BASE_URL).replace(/\/+$/, "")}/api`
+  : (window.location.port === "8000" ? "/api" : "https://library-backend-r5se.onrender.com/api");
 
 document.addEventListener("DOMContentLoaded", () => {
   initSidebarToggle();
