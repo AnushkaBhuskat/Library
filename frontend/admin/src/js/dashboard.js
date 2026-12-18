@@ -24,6 +24,31 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /* ---------- helpers ---------- */
 
+const DASH_CACHE_PREFIX = "smartlib_admin_dashboard_v1:";
+const DASH_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes local cache with instant paint + live refresh
+
+function readDashCache(path) {
+  try {
+    const raw = localStorage.getItem(DASH_CACHE_PREFIX + path);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || !("data" in parsed)) return null;
+    if (parsed.savedAt && Date.now() - parsed.savedAt > DASH_CACHE_TTL_MS) return null;
+    return parsed.data;
+  } catch (_) {
+    return null;
+  }
+}
+
+function writeDashCache(path, data) {
+  try {
+    localStorage.setItem(
+      DASH_CACHE_PREFIX + path,
+      JSON.stringify({ savedAt: Date.now(), data })
+    );
+  } catch (_) {}
+}
+
 async function fetchJSON(path, extraHeaders = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
     headers: { ...extraHeaders }
@@ -32,6 +57,35 @@ async function fetchJSON(path, extraHeaders = {}) {
     throw new Error(`Request to ${path} failed with status ${res.status}`);
   }
   return res.json();
+}
+
+async function loadWithLocalCache(path, renderFn, onErrorFn) {
+  const cachedData = readDashCache(path);
+  let cachedJson = null;
+
+  if (cachedData !== null) {
+    try {
+      cachedJson = JSON.stringify(cachedData);
+      await renderFn(cachedData, { fromCache: true });
+    } catch (e) {
+      console.warn(`Cached render warning for ${path}:`, e);
+    }
+  }
+
+  try {
+    const freshData = await fetchJSON(path, { "Cache-Control": "no-cache" });
+    writeDashCache(path, freshData);
+    const freshJson = JSON.stringify(freshData);
+    if (cachedData === null || freshJson !== cachedJson) {
+      await renderFn(freshData, { fromCache: false });
+    }
+  } catch (err) {
+    if (cachedData === null && typeof onErrorFn === "function") {
+      onErrorFn(err);
+    } else {
+      console.warn(`Live refresh warning for ${path} (kept cached view):`, err);
+    }
+  }
 }
 
 function showError(container, message) {
@@ -50,8 +104,7 @@ function initSidebarToggle() {
 /* ---------- admin profile + notifications ---------- */
 
 async function loadAdminProfile() {
-  try {
-    const admin = await fetchJSON("/admin/profile");
+  const renderProfile = (admin) => {
     let storedName = null;
     try {
       const raw = localStorage.getItem("user_info") || sessionStorage.getItem("user_info");
@@ -65,11 +118,17 @@ async function loadAdminProfile() {
     document.getElementById("welcomeHeading").textContent = `Welcome, ${firstName}`;
     document.getElementById("welcomeSub").textContent = "Here's what's happening with your library today.";
     document.getElementById("notifCount").textContent = admin.unreadNotifications ?? 0;
-  } catch (err) {
-    document.getElementById("welcomeHeading").textContent = "Welcome";
-    document.getElementById("welcomeSub").textContent = "Couldn't load admin profile.";
-    console.error(err);
-  }
+  };
+
+  await loadWithLocalCache(
+    "/admin/profile",
+    renderProfile,
+    (err) => {
+      document.getElementById("welcomeHeading").textContent = "Welcome";
+      document.getElementById("welcomeSub").textContent = "Couldn't load admin profile.";
+      console.error(err);
+    }
+  );
 }
 
 /* ---------- live date / time ---------- */
@@ -95,29 +154,32 @@ function loadClock() {
 
 async function loadSummaryCards() {
   const grid = document.getElementById("statsGrid");
-  try {
-    const summary = await fetchJSON("/dashboard/summary");
-    const cards = [
-      { icon: "📖", cls: "blue",   label: "Total Books",         value: summary.totalBooks,        sub: `Available in library` },
-      { icon: "💺", cls: "green",  label: "Total Seats",         value: summary.totalSeats,         sub: `Available seats: ${summary.availableSeats}` },
-      { icon: "👥", cls: "purple", label: "Active Students",     value: summary.activeStudents,     sub: "Registered users" },
-      { icon: "📅", cls: "orange", label: "Today's Reservations",value: summary.todaysReservations, sub: "Seat bookings today" },
-    ];
-    grid.innerHTML = cards.map(c => `
-      <div class="stat-card">
-        <div class="stat-icon ${c.cls}">${c.icon}</div>
-        <div>
-          <div class="stat-label">${c.label}</div>
-          <div class="stat-value">${c.value.toLocaleString()}</div>
-          <div class="stat-sub">${c.sub}</div>
+  await loadWithLocalCache(
+    "/dashboard/summary",
+    (summary) => {
+      const cards = [
+        { icon: "📖", cls: "blue",   label: "Total Books",         value: summary.totalBooks,        sub: `Available in library` },
+        { icon: "💺", cls: "green",  label: "Total Seats",         value: summary.totalSeats,         sub: `Available seats: ${summary.availableSeats}` },
+        { icon: "👥", cls: "purple", label: "Active Students",     value: summary.activeStudents,     sub: "Registered users" },
+        { icon: "📅", cls: "orange", label: "Today's Reservations",value: summary.todaysReservations, sub: "Seat bookings today" },
+      ];
+      grid.innerHTML = cards.map(c => `
+        <div class="stat-card">
+          <div class="stat-icon ${c.cls}">${c.icon}</div>
+          <div>
+            <div class="stat-label">${c.label}</div>
+            <div class="stat-value">${c.value.toLocaleString()}</div>
+            <div class="stat-sub">${c.sub}</div>
+          </div>
         </div>
-      </div>
-    `).join("");
-    grid.removeAttribute("aria-busy");
-  } catch (err) {
-    showError(grid, "Couldn't load dashboard summary.");
-    console.error(err);
-  }
+      `).join("");
+      grid.removeAttribute("aria-busy");
+    },
+    (err) => {
+      showError(grid, "Couldn't load dashboard summary.");
+      console.error(err);
+    }
+  );
 }
 
 /* ---------- reservation trend chart ---------- */
@@ -143,87 +205,90 @@ async function loadTrendChart() {
   const canvas = document.getElementById("trendChart");
   if (!canvas) return;
 
-  try {
-    const trend = await fetchJSON("/dashboard/reservation-trend");
-    if (!Array.isArray(trend)) return;
+  await loadWithLocalCache(
+    "/dashboard/reservation-trend",
+    async (trend) => {
+      if (!Array.isArray(trend)) return;
 
-    await ensureChartJS();
+      await ensureChartJS();
 
-    if (window.Chart) {
-      const existing = window.Chart.getChart ? window.Chart.getChart(canvas) : null;
-      if (existing) existing.destroy();
+      if (window.Chart) {
+        const existing = window.Chart.getChart ? window.Chart.getChart(canvas) : null;
+        if (existing) existing.destroy();
 
-      const ctx = canvas.getContext("2d");
-      const values = trend.map(d => d.count ?? d.value ?? 0);
-      const labels = trend.map(d => d.day || d.label);
-      const maxVal = Math.max(...values, 10);
-      const suggestedMax = Math.ceil((maxVal + 10) / 10) * 10;
+        const ctx = canvas.getContext("2d");
+        const values = trend.map(d => d.count ?? d.value ?? 0);
+        const labels = trend.map(d => d.day || d.label);
+        const maxVal = Math.max(...values, 10);
+        const suggestedMax = Math.ceil((maxVal + 10) / 10) * 10;
 
-      const gradient = ctx.createLinearGradient(0, 0, 0, 220);
-      gradient.addColorStop(0, "rgba(52, 87, 213, 0.22)");
-      gradient.addColorStop(1, "rgba(52, 87, 213, 0.0)");
+        const gradient = ctx.createLinearGradient(0, 0, 0, 220);
+        gradient.addColorStop(0, "rgba(52, 87, 213, 0.22)");
+        gradient.addColorStop(1, "rgba(52, 87, 213, 0.0)");
 
-      new window.Chart(ctx, {
-        type: "line",
-        data: {
-          labels: labels,
-          datasets: [{
-            label: "Reservations",
-            data: values,
-            borderColor: "#3457d5",
-            borderWidth: 2.5,
-            backgroundColor: gradient,
-            tension: 0.35,
-            fill: true,
-            pointBackgroundColor: "#3457d5",
-            pointBorderColor: "#ffffff",
-            pointBorderWidth: 2,
-            pointRadius: 4,
-            pointHoverRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: "#0f1a3c",
-              titleFont: { size: 12, weight: "bold" },
-              bodyFont: { size: 12 },
-              padding: 10,
-              cornerRadius: 8,
-              displayColors: false,
-              callbacks: {
-                label: (context) => `Reservations: ${context.parsed.y}`
+        new window.Chart(ctx, {
+          type: "line",
+          data: {
+            labels: labels,
+            datasets: [{
+              label: "Reservations",
+              data: values,
+              borderColor: "#3457d5",
+              borderWidth: 2.5,
+              backgroundColor: gradient,
+              tension: 0.35,
+              fill: true,
+              pointBackgroundColor: "#3457d5",
+              pointBorderColor: "#ffffff",
+              pointBorderWidth: 2,
+              pointRadius: 4,
+              pointHoverRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: "#0f1a3c",
+                titleFont: { size: 12, weight: "bold" },
+                bodyFont: { size: 12 },
+                padding: 10,
+                cornerRadius: 8,
+                displayColors: false,
+                callbacks: {
+                  label: (context) => `Reservations: ${context.parsed.y}`
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                suggestedMax: suggestedMax > 50 ? suggestedMax : 50,
+                ticks: {
+                  stepSize: 10,
+                  color: "#6b7794",
+                  font: { size: 11 }
+                },
+                grid: { color: "#eef1f8", drawBorder: false }
+              },
+              x: {
+                ticks: {
+                  color: "#0f1a3c",
+                  font: { size: 12, weight: "600" }
+                },
+                grid: { display: false, drawBorder: false }
               }
             }
-          },
-          scales: {
-            y: {
-              beginAtZero: true,
-              suggestedMax: suggestedMax > 50 ? suggestedMax : 50,
-              ticks: {
-                stepSize: 10,
-                color: "#6b7794",
-                font: { size: 11 }
-              },
-              grid: { color: "#eef1f8", drawBorder: false }
-            },
-            x: {
-              ticks: {
-                color: "#0f1a3c",
-                font: { size: 12, weight: "600" }
-              },
-              grid: { display: false, drawBorder: false }
-            }
           }
-        }
-      });
+        });
+      }
+    },
+    (err) => {
+      console.error("Trend chart error:", err);
     }
-  } catch (err) {
-    console.error("Trend chart error:", err);
-  }
+  );
 }
 
 /* ---------- recent activity ---------- */
@@ -238,32 +303,35 @@ const ACTIVITY_ICONS = {
 
 async function loadRecentActivity() {
   const list = document.getElementById("activityList");
-  try {
-    const activity = await fetchJSON("/dashboard/recent-activity");
-    if (!activity.length) {
-      list.innerHTML = `<p class="error-text">No recent activity yet.</p>`;
-    } else {
-      list.innerHTML = activity.map(a => {
-        const meta = ACTIVITY_ICONS[a.type] || { icon: "•", cls: "blue" };
-        return `
-          <li class="activity-item">
-            <div class="activity-icon ${meta.cls}" style="background:var(--${meta.cls}-soft)">${meta.icon}</div>
-            <div class="activity-row">
-              <div>
-                <div class="activity-title">${a.title}</div>
-                <div class="activity-sub">${a.description}</div>
+  await loadWithLocalCache(
+    "/dashboard/recent-activity",
+    (activity) => {
+      if (!activity.length) {
+        list.innerHTML = `<p class="error-text">No recent activity yet.</p>`;
+      } else {
+        list.innerHTML = activity.map(a => {
+          const meta = ACTIVITY_ICONS[a.type] || { icon: "•", cls: "blue" };
+          return `
+            <li class="activity-item">
+              <div class="activity-icon ${meta.cls}" style="background:var(--${meta.cls}-soft)">${meta.icon}</div>
+              <div class="activity-row">
+                <div>
+                  <div class="activity-title">${a.title}</div>
+                  <div class="activity-sub">${a.description}</div>
+                </div>
+                <div class="activity-time">${formatTime(a.timestamp)}</div>
               </div>
-              <div class="activity-time">${formatTime(a.timestamp)}</div>
-            </div>
-          </li>
-        `;
-      }).join("");
+            </li>
+          `;
+        }).join("");
+      }
+      list.removeAttribute("aria-busy");
+    },
+    (err) => {
+      showError(list, "Couldn't load recent activity.");
+      console.error(err);
     }
-    list.removeAttribute("aria-busy");
-  } catch (err) {
-    showError(list, "Couldn't load recent activity.");
-    console.error(err);
-  }
+  );
 }
 
 function formatTime(isoString) {
@@ -275,50 +343,56 @@ function formatTime(isoString) {
 
 async function loadUpcomingReservations() {
   const body = document.getElementById("reservationsBody");
-  try {
-    const rows = await fetchJSON("/dashboard/upcoming-reservations");
-    if (!rows.length) {
-      body.innerHTML = `<tr><td colspan="4" class="error-text">No upcoming reservations.</td></tr>`;
-    } else {
-      body.innerHTML = rows.map(r => `
-        <tr>
-          <td>${r.studentName}</td>
-          <td>${r.seatNo}</td>
-          <td>${r.timeRange}</td>
-          <td><span class="status-pill">${r.status}</span></td>
-        </tr>
-      `).join("");
+  await loadWithLocalCache(
+    "/dashboard/upcoming-reservations",
+    (rows) => {
+      if (!rows.length) {
+        body.innerHTML = `<tr><td colspan="4" class="error-text">No upcoming reservations.</td></tr>`;
+      } else {
+        body.innerHTML = rows.map(r => `
+          <tr>
+            <td>${r.studentName}</td>
+            <td>${r.seatNo}</td>
+            <td>${r.timeRange}</td>
+            <td><span class="status-pill">${r.status}</span></td>
+          </tr>
+        `).join("");
+      }
+      body.removeAttribute("aria-busy");
+    },
+    (err) => {
+      body.innerHTML = `<tr><td colspan="4" class="error-text">Couldn't load upcoming reservations.</td></tr>`;
+      console.error(err);
     }
-    body.removeAttribute("aria-busy");
-  } catch (err) {
-    body.innerHTML = `<tr><td colspan="4" class="error-text">Couldn't load upcoming reservations.</td></tr>`;
-    console.error(err);
-  }
+  );
 }
 
 /* ---------- quick actions ---------- */
 
 async function loadQuickActions() {
   const grid = document.getElementById("quickActionsGrid");
-  try {
-    const actions = await fetchJSON("/dashboard/quick-actions");
-    grid.innerHTML = actions.map(a => `
-      <button class="quick-action" data-href="${a.href}">
-        <span class="qa-icon">${a.icon}</span>
-        ${a.label}
-        <span class="qa-arrow">›</span>
-      </button>
-    `).join("");
-    grid.querySelectorAll(".quick-action").forEach(btn => {
-      btn.addEventListener("click", () => {
-        window.location.href = btn.dataset.href;
+  await loadWithLocalCache(
+    "/dashboard/quick-actions",
+    (actions) => {
+      grid.innerHTML = actions.map(a => `
+        <button class="quick-action" data-href="${a.href}">
+          <span class="qa-icon">${a.icon}</span>
+          ${a.label}
+          <span class="qa-arrow">›</span>
+        </button>
+      `).join("");
+      grid.querySelectorAll(".quick-action").forEach(btn => {
+        btn.addEventListener("click", () => {
+          window.location.href = btn.dataset.href;
+        });
       });
-    });
-    grid.removeAttribute("aria-busy");
-  } catch (err) {
-    showError(grid, "Couldn't load quick actions.");
-    console.error(err);
-  }
+      grid.removeAttribute("aria-busy");
+    },
+    (err) => {
+      showError(grid, "Couldn't load quick actions.");
+      console.error(err);
+    }
+  );
 }
 
 /* ---------- author-wise book count ---------- */
@@ -361,31 +435,38 @@ async function loadAuthorBookCounts() {
   const searchInput = document.getElementById("authorSearchInput");
   if (!body) return;
 
-  try {
-    const data = await fetchJSON("/dashboard/author-book-counts", { "Cache-Control": "no-cache" });
-    allAuthorCounts = Array.isArray(data.authors) ? data.authors : [];
-    const totalAuthors = data.totalAuthors ?? allAuthorCounts.length;
-    const totalBooks = data.totalBooks ?? allAuthorCounts.reduce((acc, a) => acc + (a.totalBooks ?? a.bookCount ?? 0), 0);
-
-    if (summaryPill) {
-      summaryPill.textContent = `${totalAuthors} Author${totalAuthors === 1 ? "" : "s"} • ${totalBooks} Book${totalBooks === 1 ? "" : "s"}`;
-    }
-
-    renderAuthorBookCounts(allAuthorCounts);
-
-    if (searchInput && !searchInput.dataset.bound) {
-      searchInput.dataset.bound = "1";
-      searchInput.addEventListener("input", () => {
-        const q = searchInput.value.trim().toLowerCase();
-        const filtered = q
-          ? allAuthorCounts.filter(a => (a.author || "").toLowerCase().includes(q))
-          : allAuthorCounts;
-        renderAuthorBookCounts(filtered);
-      });
-    }
-  } catch (err) {
-    body.innerHTML = `<tr><td colspan="4" class="error-text">Couldn't load author-wise book counts.</td></tr>`;
-    body.removeAttribute("aria-busy");
-    console.error(err);
+  if (searchInput && !searchInput.dataset.bound) {
+    searchInput.dataset.bound = "1";
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = q
+        ? allAuthorCounts.filter(a => (a.author || "").toLowerCase().includes(q))
+        : allAuthorCounts;
+      renderAuthorBookCounts(filtered);
+    });
   }
+
+  await loadWithLocalCache(
+    "/dashboard/author-book-counts",
+    (data) => {
+      allAuthorCounts = Array.isArray(data.authors) ? data.authors : [];
+      const totalAuthors = data.totalAuthors ?? allAuthorCounts.length;
+      const totalBooks = data.totalBooks ?? allAuthorCounts.reduce((acc, a) => acc + (a.totalBooks ?? a.bookCount ?? 0), 0);
+
+      if (summaryPill) {
+        summaryPill.textContent = `${totalAuthors} Author${totalAuthors === 1 ? "" : "s"} • ${totalBooks} Book${totalBooks === 1 ? "" : "s"}`;
+      }
+
+      const q = searchInput ? searchInput.value.trim().toLowerCase() : "";
+      const visibleRows = q
+        ? allAuthorCounts.filter(a => (a.author || "").toLowerCase().includes(q))
+        : allAuthorCounts;
+      renderAuthorBookCounts(visibleRows);
+    },
+    (err) => {
+      body.innerHTML = `<tr><td colspan="4" class="error-text">Couldn't load author-wise book counts.</td></tr>`;
+      body.removeAttribute("aria-busy");
+      console.error(err);
+    }
+  );
 }

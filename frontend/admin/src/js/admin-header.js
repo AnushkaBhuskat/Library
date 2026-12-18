@@ -18,9 +18,7 @@
     '/api/admin/notifications/unread-count',
     '/api/admin/attendance/barcode-scan',
     '/api/admin/notifications/mark-all-read',
-    '/api/student/notifications/mark-all-read',
-    '/api/dashboard/',
-    '/api/admin/books/author-counts'
+    '/api/student/notifications/mark-all-read'
   ];
 
   class LocalCacheManager {
@@ -78,6 +76,16 @@
           }
         }
         toRemove.forEach(k => sessionStorage.removeItem(k));
+      } catch (_) {}
+      try {
+        const dashKeys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('smartlib_admin_dashboard_v1:')) {
+            dashKeys.push(k);
+          }
+        }
+        dashKeys.forEach(k => localStorage.removeItem(k));
       } catch (_) {}
     }
   }
@@ -415,6 +423,11 @@ function createAdminMobileLogoutButton() {
     localStorage.removeItem('access_token');
     localStorage.removeItem('user_info');
     localStorage.removeItem('student_info');
+    try {
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith('smartlib_admin_dashboard_v1:')) localStorage.removeItem(k);
+      });
+    } catch (_) {}
     document.cookie = 'access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;';
     document.cookie = 'cetguru_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;';
     window.location.href = window.location.pathname.includes('/admin/') ? '../index.html' : 'index.html';
