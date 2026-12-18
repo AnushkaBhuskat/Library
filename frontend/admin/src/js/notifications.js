@@ -332,7 +332,14 @@ async function triggerOverdueDbScan() {
     if (res.ok) {
       const overdueCount = data.overdueNotificationsSent ?? data.overdue_books_found ?? 0;
       const finesCount = data.finesUpdated ?? 0;
-      showToast(`Scan Complete! Fines Updated: ${finesCount}, Overdue Notices Sent: ${overdueCount}`, "success");
+      const emailsSent = data.emailsSent ?? 0;
+      const emailsFailed = data.emailsFailed ?? 0;
+      if (emailsFailed > 0) {
+        const errHint = Array.isArray(data.emailErrors) && data.emailErrors.length > 0 ? ` (${data.emailErrors[0]})` : "";
+        showToast(`Scan Complete: Fines Updated: ${finesCount}, In-App Notices: ${overdueCount}, Emails Sent: ${emailsSent}, Emails Failed: ${emailsFailed}${errHint}`, "danger");
+      } else {
+        showToast(`Scan Complete! Fines Updated: ${finesCount}, Overdue Notices Sent: ${overdueCount}, Emails Sent: ${emailsSent}`, "success");
+      }
       fetchAdminNotifications();
     } else {
       showToast(data.detail || "Failed to scan overdue books", "danger");
@@ -415,7 +422,7 @@ async function sendDemoAiEmail(event) {
       })
     });
     const data = await res.json();
-    if (res.ok && data.sent) {
+    if (res.ok && (data.success || data.sent)) {
       showToast(`AI Email sent successfully to ${toEmail}! Check your inbox.`, "success");
     } else {
       showToast(data.message || data.detail || "Email could not be delivered.", "danger");

@@ -3,7 +3,6 @@ import json
 import logging
 from datetime import datetime
 from typing import Dict, Any, Optional
-from openai import OpenAI
 
 from ..utils.email_handler import send_html_email
 
@@ -13,10 +12,12 @@ logger = logging.getLogger(__name__)
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
 _openai_client = None
 
-def get_openai_client() -> Optional[OpenAI]:
+
+def get_openai_client() -> Optional[Any]:
     global _openai_client
     if _openai_client is None and OPENAI_API_KEY and OPENAI_API_KEY.startswith("sk-"):
         try:
+            from openai import OpenAI
             _openai_client = OpenAI(api_key=OPENAI_API_KEY)
         except Exception as e:
             logger.warning(f"[email_agent] Could not initialize OpenAI client: {e}")

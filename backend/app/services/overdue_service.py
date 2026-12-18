@@ -57,6 +57,9 @@ def process_overdue_books_and_fines(db: Session, force: bool = False) -> Dict[st
     overdue_notifs_created = 0
     due_today_notifs_created = 0
     fines_updated_count = 0
+    emails_sent = 0
+    emails_failed = 0
+    email_errors: List[str] = []
 
     for issue in active_issues:
         if not issue.due_date:
@@ -137,8 +140,9 @@ def process_overdue_books_and_fines(db: Session, force: bool = False) -> Dict[st
                     if user.email:
                         try:
                             from ..agent.email_agent import send_overdue_book_email
+                            from ..utils.email_handler import get_last_email_error
                             student_name = user.name or "Student"
-                            send_overdue_book_email(
+                            sent_ok = send_overdue_book_email(
                                 recipient_email=user.email,
                                 student_name=student_name,
                                 book_title=book_title,
@@ -146,7 +150,18 @@ def process_overdue_books_and_fines(db: Session, force: bool = False) -> Dict[st
                                 fine_amount=fine_amt,
                                 due_date_str=due_date_str
                             )
+                            if sent_ok:
+                                emails_sent += 1
+                            else:
+                                emails_failed += 1
+                                err_msg = get_last_email_error() or "SMTP delivery failed"
+                                if err_msg not in email_errors and len(email_errors) < 5:
+                                    email_errors.append(err_msg)
                         except Exception as em_err:
+                            emails_failed += 1
+                            err_msg = str(em_err)
+                            if err_msg not in email_errors and len(email_errors) < 5:
+                                email_errors.append(err_msg)
                             print(f"[overdue_service] Email dispatch error: {em_err}")
 
         # CASE 2: Book is Due TODAY
@@ -188,7 +203,10 @@ def process_overdue_books_and_fines(db: Session, force: bool = False) -> Dict[st
         "totalActiveIssues": len(active_issues),
         "finesUpdated": fines_updated_count,
         "overdueNotificationsSent": overdue_notifs_created,
-        "dueTodayNotificationsSent": due_today_notifs_created
+        "dueTodayNotificationsSent": due_today_notifs_created,
+        "emailsSent": emails_sent,
+        "emailsFailed": emails_failed,
+        "emailErrors": email_errors
     }
 
 
