@@ -141,6 +141,8 @@ def admin_overview_report(
             return_monthly[r.return_date.month - 1] += 1
 
     # Seat utilization Overview
+    from ..services.reservation_service import clear_previous_day_bookings_after_midnight
+    clear_previous_day_bookings_after_midnight(db)
     total_seats = db.query(Seat).count() or 160
     occupied_seats = db.query(SeatReservation).filter(SeatReservation.status.in_(["RESERVED", "CHECKED_IN"])).count()
     available_seats = max(0, total_seats - occupied_seats)
@@ -538,6 +540,8 @@ def admin_seats_report(
 
     reservations = query.order_by(desc(SeatReservation.created_at)).all()
 
+    from ..services.reservation_service import clear_previous_day_bookings_after_midnight
+    clear_previous_day_bookings_after_midnight(db)
     total_seats = db.query(Seat).count() or 160
     occupied_count = db.query(SeatReservation).filter(SeatReservation.status.in_(["RESERVED", "CHECKED_IN"])).count()
     available_seats = max(0, total_seats - occupied_count)

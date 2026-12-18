@@ -945,6 +945,7 @@ def get_admin_dashboard(db: Session = Depends(get_db)):
     - recent_activities: Real-time list of latest library activities
     - upcoming_reservations: Upcoming or active seat bookings
     """
+    svc.clear_previous_day_bookings_after_midnight(db)
     now = svc.utcnow()
     today = date.today()
 

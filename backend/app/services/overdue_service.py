@@ -218,7 +218,15 @@ def expire_unclaimed_seat_reservations(db: Session) -> Dict[str, Any]:
     2. Releases seat
     3. Adds In-App Notification: 'Seat Reservation Expired'
     """
-    from ..services.reservation_service import CHECKIN_WINDOW_MINUTES, utcnow, _ensure_aware, _floor_name
+    from ..services.reservation_service import (
+        CHECKIN_WINDOW_MINUTES,
+        utcnow,
+        _ensure_aware,
+        _floor_name,
+        clear_previous_day_bookings_after_midnight,
+    )
+
+    clear_previous_day_bookings_after_midnight(db)
 
     now = utcnow()
     pending_reservations = db.query(SeatReservation).filter(

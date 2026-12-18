@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta, timezone, date
+from datetime import datetime, timedelta, timezone, date, time as dt_time
 from decimal import Decimal
 from typing import Optional
 
@@ -76,6 +76,82 @@ def get_booking_window(now: Optional[datetime] = None):
     """
     now = _ensure_aware(now or utcnow())
     return now, now + timedelta(minutes=BOOKING_WINDOW_MINUTES)
+
+
+def clear_previous_day_bookings_after_midnight(db: Session) -> dict:
+    """
+    Automatically clears any SeatReservation (RESERVED or CHECKED_IN) and open
+    AttendanceLog records from previous IST calendar days once 12:00 AM IST midnight
+    of that booked day has passed, freeing seats and allowing next-day bookings.
+    """
+    now_utc = utcnow()
+    today_ist = now_utc.astimezone(IST).date()
+
+    cleared_checked_in = 0
+    cleared_reserved = 0
+    cleared_attendance = 0
+
+    open_reservations = db.execute(
+        select(SeatReservation).where(
+            SeatReservation.status.in_(["RESERVED", "CHECKED_IN"])
+        )
+    ).scalars().all()
+
+    for res in open_reservations:
+        start_aware = _ensure_aware(res.start_time) if res.start_time else None
+        booked_ist_date = start_aware.astimezone(IST).date() if start_aware else res.booking_date
+
+        if booked_ist_date and booked_ist_date < today_ist:
+            end_of_booked_day_utc = datetime.combine(
+                booked_ist_date + timedelta(days=1),
+                dt_time.min,
+                tzinfo=IST
+            ).astimezone(timezone.utc)
+            if end_of_booked_day_utc > now_utc:
+                end_of_booked_day_utc = now_utc
+
+            if res.status == "CHECKED_IN":
+                res.status = "CHECKED_OUT"
+                res.check_out_time = end_of_booked_day_utc
+                res.end_time = end_of_booked_day_utc
+                cleared_checked_in += 1
+            else:
+                res.status = "EXPIRED"
+                res.cancelled_at = end_of_booked_day_utc
+                res.end_time = end_of_booked_day_utc
+                res.cancellation_reason = "Auto-cleared after 12:00 AM midnight (end of booked day)."
+                cleared_reserved += 1
+
+    open_attendance = db.execute(
+        select(AttendanceLog).where(
+            AttendanceLog.check_out_time.is_(None)
+        )
+    ).scalars().all()
+
+    for att in open_attendance:
+        checkin_aware = _ensure_aware(att.check_in_time) if att.check_in_time else None
+        att_ist_date = checkin_aware.astimezone(IST).date() if checkin_aware else att.date
+
+        if att_ist_date and att_ist_date < today_ist:
+            end_of_att_day_utc = datetime.combine(
+                att_ist_date + timedelta(days=1),
+                dt_time.min,
+                tzinfo=IST
+            ).astimezone(timezone.utc)
+            if end_of_att_day_utc > now_utc:
+                end_of_att_day_utc = now_utc
+            att.check_out_time = end_of_att_day_utc
+            att.status = "CHECKED_OUT"
+            cleared_attendance += 1
+
+    if cleared_checked_in or cleared_reserved or cleared_attendance:
+        db.commit()
+
+    return {
+        "clearedCheckedIn": cleared_checked_in,
+        "clearedReserved": cleared_reserved,
+        "clearedAttendance": cleared_attendance,
+    }
 
 
 def serialize_reservation(db: Session, reservation: SeatReservation) -> dict:
@@ -167,6 +243,7 @@ def _get_cached_seats(db: Session, floor: str) -> list[CachedSeat]:
 
 
 def get_seat_matrix(db: Session, floor: str, start_time: datetime):
+    clear_previous_day_bookings_after_midnight(db)
     start_time = _ensure_aware(start_time)
     end_time = start_time + timedelta(minutes=SLOT_DURATION_MINUTES)
 
@@ -215,6 +292,7 @@ def get_seat_matrix(db: Session, floor: str, start_time: datetime):
 
 
 def get_available_seats(db: Session, floor: str, start_time: Optional[datetime] = None):
+    clear_previous_day_bookings_after_midnight(db)
     now, _ = get_booking_window()
     start_time = _ensure_aware(start_time or now)
     end_time = start_time + timedelta(minutes=SLOT_DURATION_MINUTES)
@@ -239,6 +317,7 @@ def book_seat(
     start_time: Optional[datetime] = None,
     user_gender: Optional[str] = "Female"
 ) -> SeatReservation:
+    clear_previous_day_bookings_after_midnight(db)
     from .graduation_service import check_and_deactivate_if_graduated, is_user_active
     user_obj = db.get(User, user_id)
     if user_obj and (check_and_deactivate_if_graduated(db, user_obj) or not is_user_active(user_obj)):
@@ -296,7 +375,7 @@ def book_seat(
         id=uuid.uuid4(),
         user_id=user_id,
         seat_id=seat_id,
-        booking_date=start_time.date(),
+        booking_date=start_time.astimezone(IST).date(),
         start_time=start_time,
         end_time=end_time,
         status="RESERVED"
@@ -403,7 +482,7 @@ def check_in(
     att_log = AttendanceLog(
         id=uuid.uuid4(),
         user_id=user_id,
-        date=now.date(),
+        date=now.astimezone(IST).date(),
         check_in_time=now,
         latitude=Decimal(str(latitude)) if latitude is not None else None,
         longitude=Decimal(str(longitude)) if longitude is not None else None,
@@ -526,6 +605,7 @@ def cancel_reservation(db: Session, reservation_id: uuid.UUID, user_id: Optional
 
 
 def get_my_bookings(db: Session, user_id: uuid.UUID):
+    clear_previous_day_bookings_after_midnight(db)
     return db.execute(
         select(SeatReservation)
         .where(SeatReservation.user_id == user_id)
@@ -534,6 +614,7 @@ def get_my_bookings(db: Session, user_id: uuid.UUID):
 
 
 def get_active_reservation(db: Session, user_id: uuid.UUID) -> Optional[SeatReservation]:
+    clear_previous_day_bookings_after_midnight(db)
     checked_in = db.execute(
         select(SeatReservation)
         .where(
@@ -567,6 +648,7 @@ def get_admin_active_reservations(
     status_filter: str = "active",
     search: Optional[str] = None
 ) -> list:
+    clear_previous_day_bookings_after_midnight(db)
     query = (
         select(SeatReservation, User, Seat)
         .join(User, SeatReservation.user_id == User.id)
@@ -924,6 +1006,7 @@ def admin_force_release_seat(db: Session, reservation_id: uuid.UUID) -> dict:
 
 
 def _build_floor_matrix_data(db: Session, floor: str, target_dt: datetime, target_date: Optional[date] = None) -> dict:
+    clear_previous_day_bookings_after_midnight(db)
     floor_upper = floor.upper()
     seats = _get_cached_seats(db, floor)
 
@@ -1090,6 +1173,7 @@ def _build_floor_matrix_data(db: Session, floor: str, target_dt: datetime, targe
 
 
 def get_admin_seat_overview(db: Session) -> dict:
+    clear_previous_day_bookings_after_midnight(db)
     now = utcnow()
     now_ist = ist_now()
     today_ist = now_ist.date()
@@ -1131,7 +1215,6 @@ def get_admin_seat_overview(db: Session) -> dict:
         )
     ).all()
 
-    from datetime import time as dt_time
     time_slots = []
     for h in range(7, 23):
         for m in (0, 30):
@@ -1307,6 +1390,8 @@ def process_barcode_scan(db: Session, barcode: str, current_user_id: Optional[uu
         raise ValueError(
             f"Access Denied! Student {stu_name} ({stu_roll}) has graduated and their library access is deactivated."
         )
+
+    clear_previous_day_bookings_after_midnight(db)
 
     now = utcnow()
     today = ist_now().date()

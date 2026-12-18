@@ -36,6 +36,7 @@ def seat_dashboard(
     db: Session = Depends(get_db),
     user_id: uuid.UUID = Depends(get_current_user_id)
 ):
+    svc.clear_previous_day_bookings_after_midnight(db)
     total_seats = db.query(Seat).count() or 160
     now_utc = svc.utcnow()
     occupied_count = db.query(SeatReservation).filter(
@@ -123,6 +124,7 @@ def dashboard_summary(
     borrowed books, recommended catalog books, recent attendance, and operating schedule.
     """
     # 1. Student profile
+    svc.clear_previous_day_bookings_after_midnight(db)
     user_obj = db.query(User).filter(User.id == user_id).first()
     if not user_obj:
         user_obj = db.query(User).filter(
