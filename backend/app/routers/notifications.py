@@ -304,6 +304,7 @@ def test_ai_email(payload: TestAiEmailSchema):
     Test endpoint to draft and dispatch an AI-crafted Overdue or Seat Cancellation email.
     """
     from ..agent.email_agent import send_overdue_book_email, send_seat_cancellation_email
+    from ..utils.email_handler import get_last_email_error
 
     if payload.email_type == "seat_cancelled":
         sent = send_seat_cancellation_email(
@@ -323,11 +324,16 @@ def test_ai_email(payload: TestAiEmailSchema):
             due_date_str=datetime.now().strftime("%d %b %Y")
         )
 
+    err_detail = None if sent else get_last_email_error()
     return {
         "success": sent,
         "recipient": payload.recipient_email,
         "type": payload.email_type,
-        "message": "AI email dispatched successfully!" if sent else "Failed to send email via SMTP (check logs)."
+        "message": (
+            "AI email dispatched successfully!"
+            if sent
+            else f"Failed to send email via SMTP: {err_detail or 'check server logs.'}"
+        )
     }
 
 
