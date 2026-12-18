@@ -1,0 +1,25 @@
+
+# Environment variables and secrets
+.env
+backend/.env
+
+# Python cache
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Local binaries
+*.exe
+
+# IDE
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
