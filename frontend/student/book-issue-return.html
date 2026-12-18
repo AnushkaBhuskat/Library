@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Library Management System</title>
+    <meta name="description" content="Student portal for book issue, renewal, fine management, and borrowing history." />
+    <meta property="og:title" content="Smart Library Management System" />
+    <meta property="og:description" content="Student portal for book issue, renewal, fine management, and borrowing history." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="src/css/book-issue-return.css?v=20261218-3" />
+    <link rel="stylesheet" href="src/css/sidebar.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  </head>
+  <body>
+    <div class="app-layout">
+      <div id="sidebar-placeholder"></div>
+
+      <!-- Main Content Area -->
+      <div class="main-wrapper">
+        <!-- Topbar -->
+                <header class="topbar">
+          <div class="header-right">
+            <div class="notification-btn" id="notif-btn" title="Notifications" onclick="window.location.href='notifications.html'">
+              <i class="fa-regular fa-bell"></i>
+              <span class="notification-badge" id="notif-badge" style="display: none;">0</span>
+            </div>
+
+            <a class="user-profile" href="profile.html" title="View Profile">
+              <div class="user-avatar-circle" id="avatar-fallback">GP</div>
+              <img src="" alt="" id="student-avatar" class="avatar-img" style="display:none;" />
+              <span class="user-name" id="student-name">Gauri Pakhare</span>
+              <span id="student-role" hidden>Student</span>
+              <i class="fa-solid fa-chevron-down profile-chevron"></i>
+            </a>
+          </div>
+        </header>
+
+        <!-- Main Body -->
+        <main class="content-container">
+          <!-- Page Header -->
+          <div class="page-header" id="pageHeader">
+            <div class="header-icon-box" id="headerIconBox">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            </div>
+            <div>
+              <h1 class="page-title" id="pageTitle">Book Issue & Return</h1>
+              <p class="page-subtitle" id="pageSubtitle">Track your issued books, due dates, and renewals.</p>
+            </div>
+          </div>
+
+          <!-- Dynamic Stat Cards Area -->
+          <div class="stats-grid" id="statsContainer">
+            <!-- Populated by JavaScript -->
+          </div>
+
+          <!-- Navigation Tabs -->
+          <div class="tab-switcher">
+            <button class="tab-btn active" data-tab="issued">Issued Books</button>
+            <button class="tab-btn" data-tab="fine">Fine</button>
+            <button class="tab-btn" data-tab="history">History</button>
+          </div>
+
+          <!-- Tab Views Container -->
+          <div id="tabContentArea">
+            <!-- Views rendered by JavaScript -->
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Pay Fine Modal -->
+    <div class="modal-backdrop" id="payModal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <button class="back-btn" id="closePayModalBack">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+              <span>Back</span>
+            </button>
+            <div>
+              <h3 class="modal-title" id="payModalTitle">Pay Fine</h3>
+              <p class="modal-sub" id="payModalSub"></p>
+            </div>
+          </div>
+          <button class="modal-close" id="closePayModal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="summary-box">
+            <div class="summary-row">
+              <span class="label">Book</span>
+              <span class="val" id="payBookTitle"></span>
+            </div>
+            <div class="summary-row">
+              <span class="label">Author</span>
+              <span class="val" id="payBookAuthor"></span>
+            </div>
+            <div class="summary-row">
+              <span class="label">Overdue Days</span>
+              <span class="val text-danger" id="payOverdueDays"></span>
+            </div>
+            <div class="summary-row total-row">
+              <span class="label">Amount Payable</span>
+              <span class="val text-bold" id="payTotalAmount"></span>
+            </div>
+          </div>
+
+          <div class="section-heading">Payment Method</div>
+          <div class="payment-methods" id="paymentMethods">
+            <label class="method-option active">
+              <input type="radio" name="paymentMethod" value="UPI" checked />
+              <span>UPI / QR Code</span>
+              <span class="check-icon">&#10003;</span>
+            </label>
+            <label class="method-option">
+              <input type="radio" name="paymentMethod" value="Card" />
+              <span>Credit / Debit Card</span>
+              <span class="check-icon">&#10003;</span>
+            </label>
+            <label class="method-option">
+              <input type="radio" name="paymentMethod" value="Net Banking" />
+              <span>Net Banking</span>
+              <span class="check-icon">&#10003;</span>
+            </label>
+            <label class="method-option">
+              <input type="radio" name="paymentMethod" value="Cash" />
+              <span>Pay at Counter (Cash)</span>
+              <span class="check-icon">&#10003;</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="cancelPayBtn">Cancel</button>
+          <button class="btn btn-primary" id="confirmPayBtn">Pay ₹100</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Review Modal -->
+    <div class="modal-backdrop" id="reviewModal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <button class="back-btn" id="closeReviewModalBack">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+              <span>Back</span>
+            </button>
+            <div>
+              <h3 class="modal-title">Book Review</h3>
+              <p class="modal-sub" id="reviewModalSub"></p>
+            </div>
+          </div>
+          <button class="modal-close" id="closeReviewModal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="section-heading">Your Rating</div>
+          <div class="star-rating" id="starRating">
+            <button type="button" class="star-btn" data-star="1">&#9733;</button>
+            <button type="button" class="star-btn" data-star="2">&#9733;</button>
+            <button type="button" class="star-btn" data-star="3">&#9733;</button>
+            <button type="button" class="star-btn" data-star="4">&#9733;</button>
+            <button type="button" class="star-btn" data-star="5">&#9733;</button>
+          </div>
+
+          <div class="section-heading">Your Review (Optional)</div>
+          <textarea id="reviewText" class="form-textarea" placeholder="What did you think of this book? Share notes or key takeaways..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="cancelReviewBtn">Cancel</button>
+          <button class="btn btn-primary" id="submitReviewBtn" disabled>Submit Review</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fine Payment Receipt Modal -->
+    <div class="modal-backdrop" id="receiptModal">
+      <div class="modal-card receipt-modal-card">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <div class="receipt-header-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            </div>
+            <div>
+              <h3 class="modal-title">Library Fine Receipt</h3>
+              <p class="modal-sub">Shri Sant Gajanan Maharaj College of Engineering, Shegaon</p>
+            </div>
+          </div>
+          <button class="modal-close" id="closeReceiptModal">&times;</button>
+        </div>
+
+        <div class="modal-body receipt-modal-body" id="receiptPrintArea">
+          <div class="official-receipt-wrapper">
+            <div class="official-form-code">SGM/FRM/OFF-31</div>
+
+            <div class="official-receipt-sheet">
+              <!-- Subtle Repeating Text Watermark Layer -->
+              <div class="official-watermark-pattern" aria-hidden="true"></div>
+
+              <!-- Central Faint Crest Watermark -->
+              <div class="official-center-watermark" aria-hidden="true">
+                <img src="src/assets/ssgmce-logo.png" alt="" class="official-watermark-logo" />
+              </div>
+
+              <div class="official-receipt-content">
+                <!-- College Header -->
+                <div class="official-header">
+                  <div class="official-logo">
+                    <img src="src/assets/ssgmce-logo.png" alt="SSGMCE Shegaon Logo" class="official-logo-img" />
+                  </div>
+                  <div class="official-inst-text">
+                    <div class="inst-trust">Shri Gajanan Shikshan Sanstha's</div>
+                    <div class="inst-name">SHRI SANT GAJANAN MAHARAJ</div>
+                    <div class="inst-name">COLLEGE OF ENGINEERING</div>
+                    <div class="inst-addr">SHEGAON - 444 203 Dist. Buldhana (M.S.) INDIA</div>
+                  </div>
+                </div>
+
+                <!-- Receipt Title Banner -->
+                <div class="official-title-row">
+                  <span class="title-dashes"></span>
+                  <span class="official-receipt-title">LIBRARY FINE RECEIPT</span>
+                  <span class="title-dashes"></span>
+                </div>
+
+                <!-- Receipt No & Date -->
+                <div class="official-meta-right">
+                  <div><strong>No.</strong><span id="rcptNo">REC-001</span></div>
+                  <div><strong>Date:</strong><span id="rcptDateTime">-</span></div>
+                </div>
+
+                <!-- Student Details -->
+                <div class="official-student-block">
+                  <div class="stu-line">
+                    <span>Name : </span><span id="rcptStudentName" class="stu-val-name">-</span>
+                  </div>
+                  <div class="stu-line stu-split">
+                    <div>
+                      <span id="rcptYearLabel">Year : </span><span id="rcptStudentYear">-</span>
+                      <span id="rcptBranchWrap"> Branch <span id="rcptStudentBranch">-</span></span>
+                    </div>
+                    <div class="stu-id-right">
+                      <span>Student ID : </span><span id="rcptStudentId">-</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Particulars Table -->
+                <table class="official-receipt-table">
+                  <thead>
+                    <tr>
+                      <th class="col-particulars">Particulars</th>
+                      <th class="col-amount">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <div class="particular-main">Library Overdue Fine (<span id="rcptFineCode">FIN-001</span>)</div>
+                        <div class="particular-sub">
+                          Book: <strong id="rcptBookTitle">-</strong>
+                          <span id="rcptBookAuthorWrap"> &bull; <span id="rcptBookAuthor">-</span></span>
+                          &bull; Overdue: <span id="rcptOverdueDays">0 Days</span>
+                        </div>
+                      </td>
+                      <td class="amt-cell" id="rcptFineAmount">0.00</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <div class="particular-main">Payment Mode: <span id="rcptPaymentMethod">Razorpay</span></div>
+                        <div class="particular-sub">Transaction Ref: <span class="mono-ref" id="rcptTxnId">-</span></div>
+                      </td>
+                      <td class="amt-cell">0.00</td>
+                    </tr>
+                    <tr class="official-total-row">
+                      <td class="total-label-cell">Total</td>
+                      <td class="amt-cell total-val-cell" id="rcptAmount">0.00</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <!-- Amount in Words & Contact -->
+                <div class="official-words-block">
+                  <div>
+                    <strong>Rs.(in words) :</strong> Rs.<span id="rcptAmountWords">ZERO and Paise ZERO</span>
+                  </div>
+                  <div class="official-contact-no" id="rcptContactLine">-</div>
+                </div>
+
+                <!-- Official Blue Circular Rubber Stamp -->
+                <div class="official-stamp-wrap" aria-hidden="true">
+                  <svg viewBox="0 0 180 180" width="136" height="136" class="official-blue-stamp">
+                    <defs>
+                      <path id="stampTopArc" d="M 24,90 A 66,66 0 1,1 156,90" />
+                      <path id="stampBotArc" d="M 156,90 A 66,66 0 1,1 24,90" />
+                    </defs>
+                    <circle cx="90" cy="90" r="82" fill="none" stroke="#1b2f8a" stroke-width="3"/>
+                    <circle cx="90" cy="90" r="76" fill="none" stroke="#1b2f8a" stroke-width="1"/>
+                    <circle cx="90" cy="90" r="50" fill="none" stroke="#1b2f8a" stroke-width="1.8"/>
+                    <text font-size="11.2" font-weight="700" fill="#1b2f8a" letter-spacing="0.8">
+                      <textPath href="#stampTopArc" startOffset="50%" text-anchor="middle">SHRI SANT GAJANAN MAHARAJ</textPath>
+                    </text>
+                    <text font-size="10.2" font-weight="700" fill="#1b2f8a" letter-spacing="0.7">
+                      <textPath href="#stampBotArc" startOffset="50%" text-anchor="middle">COLLEGE OF ENGINEERING</textPath>
+                    </text>
+                    <text x="90" y="79" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1b2f8a">SHEGAON</text>
+                    <text x="90" y="96" text-anchor="middle" font-size="12" font-weight="800" fill="#1b2f8a">444203</text>
+                    <text x="90" y="111" text-anchor="middle" font-size="8.2" font-weight="700" fill="#1b2f8a">CENTRAL LIBRARY</text>
+                    <circle cx="32" cy="90" r="3.2" fill="#1b2f8a"/>
+                    <circle cx="148" cy="90" r="3.2" fill="#1b2f8a"/>
+                  </svg>
+                </div>
+
+                <!-- Footer -->
+                <div class="official-footer-row">
+                  <div class="official-footer-left">
+                    <div id="rcptFooterStatus" class="footer-status-line">PAID (ONLINE)</div>
+                    <div>Subject to realisation</div>
+                    <div>Subject to shegaon jurisdiction</div>
+                  </div>
+                  <div class="official-footer-right">
+                    <svg viewBox="0 0 120 44" width="94" height="34" class="cashier-signature" aria-hidden="true">
+                      <path d="M12 32 C22 10, 30 36, 40 16 C44 26, 48 30, 56 18 C62 28, 72 22, 82 14 C88 26, 98 20, 110 8" fill="none" stroke="#1b2f8a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div class="cashier-title">RECEIVER / CASHIER</div>
+                    <div class="cashier-college">S.S.G.M.C.E, Shegaon</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="closeReceiptBtn">Close</button>
+          <button class="btn btn-primary" id="printReceiptBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Print / Save Receipt
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script src="src/js/book-issue-return.js?v=20261218-1"></script>
+    <script src="src/js/shared-sidebar-loader.js"></script>
+    <script src="src/js/student-header.js"></script>
+  </body>
+</html>

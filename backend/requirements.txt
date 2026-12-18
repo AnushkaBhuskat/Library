@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg2-binary===2.9.13
+python-dotenv
+pydantic
+razorpay
+langchain
+langgraph
+langchain-core
+bcrypt==4.2.1
+python-jose[cryptography]  
